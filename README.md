@@ -167,7 +167,7 @@ ANYCABLE_RPC_HOST=0.0.0.0:50051 bundle exec anycable
 
 - If Docker is unavailable, start Docker Desktop or the daemon.
 - If a published port is occupied, stop the conflicting service or change the port and its matching application setting in the table above. Restart affected processes after configuration changes.
-- If readiness times out, inspect logs and Docker memory/disk availability. Elasticsearch keeps the Apple Silicon JVM workaround and uses a 512 MB heap.
+- If readiness times out, inspect logs and Docker memory/disk availability. Elasticsearch 9 uses a new local volume and a 512 MB heap. Run `bin/rails searchkick:reindex:all` to populate it from your existing development database.
 - The gateway can start before Ruby RPC, but authenticated WebSockets need the RPC process running.
 - `bin/dev` rebuilds report assets automatically. Wait for the `print` process to finish its initial build before generating PDFs.
 - If initial seeding fails, fix the reported error and run `bin/rails db:seed`, then rerun `./bin/setup` to finish preparation. You can also run seeds explicitly when needed; they are not part of daily startup. Keep infrastructure running while seeding.

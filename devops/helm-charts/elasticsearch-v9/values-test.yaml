@@ -1,0 +1,9 @@
+elasticsearch:
+  image:
+    repository: image-registry.openshift-image-registry.svc:5000/bb18ab-test/elasticsearch
+  master:
+    persistence:
+      size: 250Mi
+  data:
+    persistence:
+      size: 500Mi

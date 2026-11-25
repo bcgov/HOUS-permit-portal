@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       component:
-        description: 'Component to deploy (app, redis-v8, cruha-postgres-crunchydb, ha-elasticsearch, consigno-verifio-notarius-server, anycable-go, clamav, gotenberg)'
+        description: 'Component to deploy (app, redis-v8, cruha-postgres-crunchydb, elasticsearch-v9, consigno-verifio-notarius-server, anycable-go, clamav, gotenberg)'
         required: true
       environment:
         description: 'Environment to deploy (dev, test, prod)'
@@ -92,7 +92,7 @@ jobs:
           app)              DEFAULT_RELEASE_NAME="hous-permit-portal" ;;
           redis-v8)            DEFAULT_RELEASE_NAME="redis-v8" ;;
           ha-postgres-crunchydb)    DEFAULT_RELEASE_NAME="ha-postgres-crunchydb" ;;
-          ha-elasticsearch)    DEFAULT_RELEASE_NAME="ha-elasticsearch" ;;
+          elasticsearch-v9)    DEFAULT_RELEASE_NAME="elasticsearch-v9" ;;
           consigno-verifio-notarius-server)         DEFAULT_RELEASE_NAME="consigno-server-automation" ;;
           anycable-go)         DEFAULT_RELEASE_NAME="anycable-go" ;;
           clamav)           DEFAULT_RELEASE_NAME="clamav" ;;
@@ -125,6 +125,15 @@ jobs:
         if [[ ! -f "$CHART_DIR/$VALUES_FILE" ]]; then
           echo "Missing environment values file $VALUES_FILE in $CHART_DIR"
           exit 1
+        fi
+
+        if [ "$COMPONENT" = "elasticsearch-v9" ]; then
+          if [ "$RELEASE_NAME" != "elasticsearch-v9" ]; then
+            echo "The Elasticsearch Service and StatefulSets use the fixed name elasticsearch-v9."
+            exit 1
+          fi
+          "$CHART_DIR/scripts/deploy" "$NAMESPACE" "$ENVIRONMENT"
+          exit 0
         fi
 
         echo "Checking current Helm release version..."
