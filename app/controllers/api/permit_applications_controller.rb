@@ -414,7 +414,8 @@ class Api::PermitApplicationsController < Api::ApplicationController
                      {
                        blueprint: PermitCollaborationBlueprint,
                        blueprint_opts: {
-                         view: :base
+                         view: :base,
+                         current_user: current_user
                        }
                      }
     rescue PermitCollaborationError => e

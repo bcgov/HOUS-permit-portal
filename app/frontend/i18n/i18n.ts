@@ -1235,7 +1235,6 @@ Thank you,
               "To assign collaborators, look for the grey header at the top of each requirement block and click 'Assign'.",
             noDesignatedSubmitters: "None assigned",
             assignedTo: "Assigned to",
-            assigneeEmail: "Email:",
             removeCollaboratorModal: {
               triggerButton: "Remove collaborator",
               title: "Are you sure you want to remove this collaborator?",

@@ -13,6 +13,16 @@ class UserBlueprint < Blueprinter::Base
            :discarded_at
   end
 
+  # Review collaborator contact. Email is present only when the viewer is
+  # jurisdiction staff of this collaborator's jurisdiction.
+  view :collaborator do
+    include_view :minimal
+    field :email,
+          if: ->(_field_name, _user, options) do
+            UserBlueprint.expose_collaborator_contact?(options)
+          end
+  end
+
   view :accepted_license_agreements do
     association :license_agreements, blueprint: UserLicenseAgreementBlueprint
   end
@@ -90,5 +100,12 @@ class UserBlueprint < Blueprinter::Base
         &.first
         &.jurisdiction
     end
+  end
+
+  def self.expose_collaborator_contact?(options)
+    viewer = options[:current_user]
+    jurisdiction_id = options[:collaborator_jurisdiction_id]
+    viewer&.jurisdiction_staff? && jurisdiction_id.present? &&
+      viewer.member_of?(jurisdiction_id)
   end
 end
