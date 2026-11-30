@@ -320,6 +320,7 @@ class Api::PermitProjectsController < Api::ApplicationController
                        blueprint: PermitApplicationBlueprint,
                        blueprint_opts: {
                          view: :project_base,
+                         current_user: current_user,
                          project_access: project_access
                        }
                      }
