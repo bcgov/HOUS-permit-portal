@@ -143,7 +143,11 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
     setSelectedPerson(updated)
   }
 
-  const handleShareContact = async (details: { projectContactEmail?: string; projectContactPhone?: string }) => {
+  const handleShareContact = async (details: {
+    projectContactEmail?: string
+    projectContactPhone?: string
+    useProfileContact?: boolean
+  }) => {
     if (!selectedPerson) return false
     setIsSaving(true)
     const updated = await shareProjectContactDetails(selectedPerson.id, details)
@@ -405,6 +409,8 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
           alternateContactNames={alternateContactNames.slice()}
           isSaving={isSaving}
           startSharing={startSharing && selectedPerson.userId === currentUser?.id}
+          profileEmail={currentUser?.email}
+          profilePhone={currentUser?.phoneNumber}
           onClose={() => setSelectedPerson(null)}
           onSave={handleSave}
           onShareContact={readOnly ? undefined : handleShareContact}

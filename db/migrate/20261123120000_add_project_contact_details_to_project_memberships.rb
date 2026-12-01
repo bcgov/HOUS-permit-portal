@@ -4,6 +4,11 @@ class AddProjectContactDetailsToProjectMemberships < ActiveRecord::Migration[
   def up
     add_column :project_memberships, :project_contact_email, :string
     add_column :project_memberships, :project_contact_phone, :string
+    add_column :project_memberships,
+               :use_profile_contact,
+               :boolean,
+               default: false,
+               null: false
 
     # Invitations no longer establish a contact designation.
     execute <<~SQL.squish
@@ -17,5 +22,6 @@ class AddProjectContactDetailsToProjectMemberships < ActiveRecord::Migration[
   def down
     remove_column :project_memberships, :project_contact_email
     remove_column :project_memberships, :project_contact_phone
+    remove_column :project_memberships, :use_profile_contact
   end
 end

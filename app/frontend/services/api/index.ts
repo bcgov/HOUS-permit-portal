@@ -437,6 +437,7 @@ export class Api {
     longitude?: number
     projectContactEmail?: string
     projectContactPhone?: string
+    useProfileContact?: boolean
   }) {
     return this.client.post<ApiResponse<IPermitProject>>("/permit_projects", { permitProject: projectData })
   }
@@ -515,6 +516,7 @@ export class Api {
       roleTags?: string[]
       access?: EProjectAccess
       allowInvite?: boolean
+      contactDesignation?: EProjectContactDesignation
     }
   ) {
     return this.client.post<IApiResponse<IProjectPerson, Record<string, never>>>(
@@ -564,7 +566,11 @@ export class Api {
   async shareProjectContactDetails(
     permitProjectId: string,
     membershipId: string,
-    membership: { projectContactEmail?: string; projectContactPhone?: string }
+    membership: {
+      projectContactEmail?: string
+      projectContactPhone?: string
+      useProfileContact?: boolean
+    }
   ) {
     return this.client.patch<IApiResponse<IProjectPerson, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships/${membershipId}/share_contact_details`,

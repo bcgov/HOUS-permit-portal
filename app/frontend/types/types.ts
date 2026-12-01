@@ -705,6 +705,7 @@ export interface IProjectPerson {
   contactDesignation: EProjectContactDesignation
   projectContactEmail?: string | null
   projectContactPhone?: string | null
+  useProfileContact?: boolean
   status: EProjectMembershipStatus
   canEditRoleTags: boolean
   allowInvite?: boolean
@@ -741,6 +742,7 @@ export interface IProjectInvitation {
   projectTitle: string
   invitedByName?: string | null
   status: EProjectMembershipStatus
+  contactDesignation?: EProjectContactDesignation
   alreadyMember?: boolean
 }
 

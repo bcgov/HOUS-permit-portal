@@ -27,7 +27,8 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
         invited_first_name: create_membership_params[:first_name],
         invited_last_name: create_membership_params[:last_name],
         invited_email: create_membership_params[:email],
-        contact_designation: :none,
+        contact_designation:
+          create_membership_params[:contact_designation].presence || :none,
         access: create_membership_params[:access].presence || :limited,
         role_tags: create_membership_params[:role_tags] || []
       )
@@ -218,6 +219,7 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
       :email,
       :access,
       :allow_invite,
+      :contact_designation,
       role_tags: []
     )
   end
@@ -225,7 +227,8 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
   def contact_detail_params
     params.require(:membership).permit(
       :project_contact_email,
-      :project_contact_phone
+      :project_contact_phone,
+      :use_profile_contact
     )
   end
 

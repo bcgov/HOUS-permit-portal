@@ -474,14 +474,30 @@ class Api::PermitProjectsController < Api::ApplicationController
     contact =
       params.fetch(:permit_project, {}).permit(
         :project_contact_email,
-        :project_contact_phone
+        :project_contact_phone,
+        :use_profile_contact
       )
     @permit_project.project_contact_email = contact[:project_contact_email]
     @permit_project.project_contact_phone = contact[:project_contact_phone]
+    @permit_project.use_profile_contact =
+      ActiveModel::Type::Boolean.new.cast(contact[:use_profile_contact])
   end
 
   # The server stores what was submitted. A blank field is not filled from the account.
+  # use_profile_contact keeps a reference to the account instead of a copy.
   def creator_contact_invalid?
+    if @permit_project.use_profile_contact
+      if current_user.email.present? || current_user.phone_number.present?
+        return false
+      end
+
+      render_error(
+        "permit_project.creator_contact_required",
+        { status: :unprocessable_entity }
+      )
+      return true
+    end
+
     email = @permit_project.project_contact_email
     phone = @permit_project.project_contact_phone
     if email.blank? && phone.blank?

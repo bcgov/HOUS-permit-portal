@@ -132,8 +132,7 @@ class PermitApplicationBlueprint < Blueprinter::Base
       membership = pa.submitter_membership
       user = options[:current_user]
       membership.present? && user.present? && membership.user_id == user.id &&
-        membership.project_contact_email.blank? &&
-        membership.project_contact_phone.blank?
+        !membership.project_contact_provided?
     end
 
     # The caller's project access. The UI hides what the API refuses.

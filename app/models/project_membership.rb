@@ -130,6 +130,28 @@ class ProjectMembership < ApplicationRecord
     destroy!
   end
 
+  # A profile reference is read from the account at use time. The columns
+  # stay empty so a later profile change is what callers see.
+  def using_profile_contact?
+    has_attribute?(:use_profile_contact) && use_profile_contact
+  end
+
+  def resolved_project_contact_email
+    using_profile_contact? ? user&.email : project_contact_email
+  end
+
+  def resolved_project_contact_phone
+    using_profile_contact? ? user&.phone_number : project_contact_phone
+  end
+
+  def project_contact_provided?
+    if using_profile_contact?
+      user&.email.present? || user&.phone_number.present?
+    else
+      project_contact_email.present? || project_contact_phone.present?
+    end
+  end
+
   private
 
   # Turning the flag on requires Expanded. A demotion that does not send the
@@ -150,6 +172,12 @@ class ProjectMembership < ApplicationRecord
   def normalize_project_contact_fields
     return unless has_attribute?(:project_contact_email)
 
+    if using_profile_contact?
+      self.project_contact_email = nil
+      self.project_contact_phone = nil
+      return
+    end
+
     self.project_contact_email =
       project_contact_email.to_s.strip.downcase.presence
     self.project_contact_phone = project_contact_phone.to_s.strip.presence
@@ -167,10 +195,6 @@ class ProjectMembership < ApplicationRecord
     return if active? && project_contact_provided?
 
     errors.add(:contact_designation, :shared_contact_required)
-  end
-
-  def project_contact_provided?
-    project_contact_email.present? || project_contact_phone.present?
   end
 
   def unique_pending_or_active_invited_email

@@ -2,6 +2,7 @@ import {
   Avatar,
   Box,
   Button,
+  Checkbox,
   Flex,
   FormControl,
   FormErrorMessage,
@@ -45,6 +46,8 @@ interface IPersonDetailsPanelProps {
   alternateContactNames?: string[]
   isSaving: boolean
   startSharing?: boolean
+  profileEmail?: string | null
+  profilePhone?: string | null
   onClose: () => void
   onSave: (changes: {
     roleTags?: string[]
@@ -52,7 +55,11 @@ interface IPersonDetailsPanelProps {
     access?: EProjectAccess
     allowInvite?: boolean
   }) => void
-  onShareContact?: (details: { projectContactEmail?: string; projectContactPhone?: string }) => Promise<boolean>
+  onShareContact?: (details: {
+    projectContactEmail?: string
+    projectContactPhone?: string
+    useProfileContact?: boolean
+  }) => Promise<boolean>
   onReinvite?: () => Promise<boolean>
   onRemove: () => void
 }
@@ -349,6 +356,8 @@ export const PersonDetailsPanel = ({
   alternateContactNames,
   isSaving,
   startSharing = false,
+  profileEmail,
+  profilePhone,
   onClose,
   onSave,
   onShareContact,
@@ -364,6 +373,8 @@ export const PersonDetailsPanel = ({
   const [draftAccess, setDraftAccess] = useState<EProjectAccess | null>(person.access)
   const [draftEmail, setDraftEmail] = useState("")
   const [draftPhone, setDraftPhone] = useState("")
+  const [manualContact, setManualContact] = useState({ email: "", phone: "" })
+  const [useProfileInfo, setUseProfileInfo] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
   const [resent, setResent] = useState(false)
   const hasSharedContact = Boolean(person.projectContactEmail || person.projectContactPhone)
@@ -376,7 +387,22 @@ export const PersonDetailsPanel = ({
   const fillShareDrafts = () => {
     setDraftEmail(person.projectContactEmail ?? "")
     setDraftPhone(person.projectContactPhone ?? "")
+    setManualContact({ email: "", phone: "" })
+    setUseProfileInfo(Boolean(person.useProfileContact))
     setShareError(null)
+  }
+
+  const handleUseProfileInfo = (checked: boolean) => {
+    setUseProfileInfo(checked)
+    if (checked) {
+      setManualContact({ email: draftEmail, phone: draftPhone })
+      setDraftEmail(profileEmail ?? "")
+      setDraftPhone(profilePhone ?? "")
+      setShareError(null)
+      return
+    }
+    setDraftEmail(manualContact.email)
+    setDraftPhone(manualContact.phone)
   }
 
   useEffect(() => {
@@ -424,16 +450,20 @@ export const PersonDetailsPanel = ({
     if (view === "share") {
       const email = draftEmail.trim()
       const phone = draftPhone.trim()
-      if (email && !EMAIL_PATTERN.test(email)) {
+      if (!useProfileInfo && email && !EMAIL_PATTERN.test(email)) {
         setShareError(t("permitProject.people.shareContactEmailInvalid"))
         return
       }
       setShareError(null)
-      if (!email && !phone && !hasSharedContact) {
+      if (!useProfileInfo && !email && !phone && !hasSharedContact) {
         setView("summary")
         return
       }
-      const saved = await onShareContact?.({ projectContactEmail: email, projectContactPhone: phone })
+      const saved = await onShareContact?.({
+        projectContactEmail: useProfileInfo ? "" : email,
+        projectContactPhone: useProfileInfo ? "" : phone,
+        useProfileContact: useProfileInfo,
+      })
       if (saved) setView("summary")
       return
     }
@@ -823,14 +853,23 @@ export const PersonDetailsPanel = ({
                 type="email"
                 value={draftEmail}
                 bg="greys.white"
+                isDisabled={useProfileInfo}
                 onChange={(event) => setDraftEmail(event.target.value)}
               />
               <FormErrorMessage>{shareError}</FormErrorMessage>
             </FormControl>
             <FormControl>
               <FormLabel fontWeight="bold">{t("permitProject.people.personalDetailsFields.phone")}</FormLabel>
-              <Input value={draftPhone} bg="greys.white" onChange={(event) => setDraftPhone(event.target.value)} />
+              <Input
+                value={draftPhone}
+                bg="greys.white"
+                isDisabled={useProfileInfo}
+                onChange={(event) => setDraftPhone(event.target.value)}
+              />
             </FormControl>
+            <Checkbox isChecked={useProfileInfo} onChange={(event) => handleUseProfileInfo(event.target.checked)}>
+              {t("permitProject.people.shareContactUseProfile")}
+            </Checkbox>
           </VStack>
         )}
         {view === "contact" && (

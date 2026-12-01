@@ -45,7 +45,9 @@ class PermitProject < ApplicationRecord
   delegate :name, to: :owner, prefix: true
 
   # Submitted on create and copied onto the owner membership. Not columns.
-  attr_accessor :project_contact_email, :project_contact_phone
+  attr_accessor :project_contact_email,
+                :project_contact_phone,
+                :use_profile_contact
 
   after_create :ensure_creator_membership!
   after_commit :reindex
@@ -421,10 +423,13 @@ class PermitProject < ApplicationRecord
       membership = project_memberships.find_or_initialize_by(user_id: owner_id)
       membership.access = :full
       membership.contact_designation = :primary
-      membership.project_contact_email =
-        project_contact_email if project_contact_email.present?
-      membership.project_contact_phone =
-        project_contact_phone if project_contact_phone.present?
+      membership.use_profile_contact = true if use_profile_contact
+      unless use_profile_contact
+        membership.project_contact_email =
+          project_contact_email if project_contact_email.present?
+        membership.project_contact_phone =
+          project_contact_phone if project_contact_phone.present?
+      end
       membership.save!
     end
   end

@@ -14,6 +14,7 @@ class Api::ProjectInvitationsController < Api::ApplicationController
         project_title: @membership.permit_project.title,
         invited_by_name: @membership.invited_by&.name,
         status: @membership.status,
+        contact_designation: @membership.contact_designation,
         already_member: already_a_member?
       }
     )

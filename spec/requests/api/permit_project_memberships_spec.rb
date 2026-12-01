@@ -756,7 +756,7 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
         "user_id" => nil,
         "name" => "Wanda Walls",
         "access" => "expanded",
-        "contact_designation" => "none",
+        "contact_designation" => "primary",
         "status" => "pending",
         "role_tags" => ["Architect"]
       )
@@ -820,7 +820,8 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
         "project_id" => project.id,
         "project_title" => project.title,
         "invited_by_name" => "Olivia Owner",
-        "status" => "pending"
+        "status" => "pending",
+        "contact_designation" => "primary"
       )
       expect(json_response["data"]).not_to have_key("invited_email")
 
@@ -838,10 +839,10 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
       pending.reload
       expect(pending.user_id).to eq(invitee.id)
       expect(pending.invitation_token).to be_nil
-      expect(pending.contact_designation).to eq("none")
+      expect(pending.contact_designation).to eq("primary")
       expect(pending.project_contact_email).to be_nil
       expect(pending.project_contact_phone).to be_nil
-      expect(creator_membership.reload.contact_designation).to eq("primary")
+      expect(creator_membership.reload.contact_designation).to eq("none")
     end
 
     it "rejects accepting an invitation when the person is already a member" do
@@ -1109,6 +1110,37 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
       expect(response).to have_http_status(:ok)
       expect(membership.reload.project_contact_email).to be_nil
       expect(membership.project_contact_phone).to eq("+12505551212")
+    end
+
+    it "stores a profile reference and returns the account contact live" do
+      sign_in member
+      member.update_column(:email, "first@example.com")
+
+      patch "/api/permit_projects/#{project.id}/memberships/#{membership.id}/share_contact_details",
+            params: {
+              membership: {
+                use_profile_contact: true,
+                project_contact_email: "snapshot@example.com"
+              }
+            },
+            headers: headers,
+            as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(membership.reload.use_profile_contact).to be true
+      expect(membership.project_contact_email).to be_nil
+      expect(json_response["data"]).to include(
+        "use_profile_contact" => true,
+        "project_contact_email" => "first@example.com"
+      )
+
+      member.update_column(:email, "later@example.com")
+
+      expect(
+        ProjectMembershipBlueprint.render_as_hash(membership.reload)[
+          :project_contact_email
+        ]
+      ).to eq("later@example.com")
     end
 
     it "refuses another member and ignores contact fields on the standing update" do

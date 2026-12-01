@@ -81,6 +81,7 @@ export const ProjectPeopleStoreModel = types
       roleTags?: string[]
       access?: EProjectAccess
       allowInvite?: boolean
+      contactDesignation?: EProjectContactDesignation
     }) {
       const permitProjectId = self.rootStore.permitProjectStore.currentPermitProject?.id
       if (!permitProjectId) return null
@@ -157,7 +158,11 @@ export const ProjectPeopleStoreModel = types
     }),
     shareProjectContactDetails: flow(function* (
       membershipId: string,
-      params: { projectContactEmail?: string; projectContactPhone?: string },
+      params: {
+        projectContactEmail?: string
+        projectContactPhone?: string
+        useProfileContact?: boolean
+      },
       permitProjectId?: string
     ) {
       const projectId = permitProjectId ?? self.rootStore.permitProjectStore.currentPermitProject?.id
