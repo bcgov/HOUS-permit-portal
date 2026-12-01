@@ -3,6 +3,7 @@ import { Files, Info } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useLocation } from "react-router-dom"
 import { IJurisdiction } from "../../../models/jurisdiction"
 import { RouterLink } from "../../shared/navigation/router-link"
 import StepCodeAddressSearch from "../../shared/step-code-address-search"
@@ -22,6 +23,7 @@ export const FindLocalRequirements = observer(function FindLocalRequirements({
   onJurisdictionChange,
 }: IFindLocalRequirementsProps) {
   const { t } = useTranslation()
+  const location = useLocation()
   const [showError, setShowError] = useState(false)
 
   useEffect(() => {
@@ -88,7 +90,7 @@ export const FindLocalRequirements = observer(function FindLocalRequirements({
             {jurisdiction.inboxEnabled ? (
               <>
                 {hasLocalContext && <Divider />}
-                <RouterLink to="/projects/new">
+                <RouterLink to="/projects/new" state={{ backTo: `${location.pathname}${location.search}` }}>
                   <HStack spacing={4}>
                     <Files size={24} color="var(--chakra-colors-semantic-files)" />
                     <Text as="span" textDecoration="underline" fontSize="lg">
