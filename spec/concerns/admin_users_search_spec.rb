@@ -43,7 +43,7 @@ RSpec.describe Api::Concerns::Search::AdminUsers,
       it "returns only the super_admins for super_admin" do
         controller.perform_user_search
         expect(
-          controller.instance_variable_get(:@user_search).results
+          controller.instance_variable_get(:@user_search).to_a
         ).to match_array(super_admins + [cur_user])
       end
     end
@@ -54,9 +54,7 @@ RSpec.describe Api::Concerns::Search::AdminUsers,
 
       it "does not return a search for reviewer" do
         controller.perform_user_search
-        expect(
-          controller.instance_variable_get(:@user_search).results
-        ).to be_empty
+        expect(controller.instance_variable_get(:@user_search).to_a).to be_empty
       end
     end
 
@@ -66,9 +64,7 @@ RSpec.describe Api::Concerns::Search::AdminUsers,
 
       it "does not return a search for submitter" do
         controller.perform_user_search
-        expect(
-          controller.instance_variable_get(:@user_search).results
-        ).to be_empty
+        expect(controller.instance_variable_get(:@user_search).to_a).to be_empty
       end
     end
 
@@ -80,9 +76,7 @@ RSpec.describe Api::Concerns::Search::AdminUsers,
 
       it "does not return a search for review_manager" do
         controller.perform_user_search
-        expect(
-          controller.instance_variable_get(:@user_search).results
-        ).to be_empty
+        expect(controller.instance_variable_get(:@user_search).to_a).to be_empty
       end
     end
 

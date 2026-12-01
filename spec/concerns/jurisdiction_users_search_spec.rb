@@ -46,7 +46,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionUsers,
       it "returns only the review managers and not the reviewers for super_admin" do
         controller.perform_user_search
         expect(
-          controller.instance_variable_get(:@user_search).results
+          controller.instance_variable_get(:@user_search).to_a
         ).to match_array(review_managers)
       end
     end
@@ -59,9 +59,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionUsers,
 
       it "does not return a search for reviewer" do
         controller.perform_user_search
-        expect(
-          controller.instance_variable_get(:@user_search).results
-        ).to be_empty
+        expect(controller.instance_variable_get(:@user_search).to_a).to be_empty
       end
     end
 
@@ -73,9 +71,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionUsers,
 
       it "does not return a search for submitter" do
         controller.perform_user_search
-        expect(
-          controller.instance_variable_get(:@user_search).results
-        ).to be_empty
+        expect(controller.instance_variable_get(:@user_search).to_a).to be_empty
       end
     end
 
@@ -91,7 +87,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionUsers,
         reindex_search(User)
         controller.perform_user_search
         expect(
-          controller.instance_variable_get(:@user_search)&.results
+          controller.instance_variable_get(:@user_search)&.to_a
         ).to match_array((review_managers + reviewers + [cur_user]))
       end
     end

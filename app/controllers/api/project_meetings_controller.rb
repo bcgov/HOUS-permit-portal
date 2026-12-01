@@ -17,7 +17,7 @@ class Api::ProjectMeetingsController < Api::ApplicationController
 
   def index
     perform_project_meeting_search
-    render_success @project_meeting_search.results,
+    render_success @project_meeting_search.to_a,
                    nil,
                    {
                      meta: page_meta(@project_meeting_search),

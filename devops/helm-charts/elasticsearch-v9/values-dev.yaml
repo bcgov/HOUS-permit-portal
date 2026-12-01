@@ -1,0 +1,16 @@
+elasticsearch:
+  image:
+    repository: image-registry.openshift-image-registry.svc:5000/bb18ab-dev/elasticsearch
+  # Bitnami's Dev pods inherit the namespace memory limit (currently 6Gi).
+  master:
+    resources:
+      requests: {cpu: 30m, memory: 512Mi}
+      limits: null
+    persistence:
+      size: 250Mi
+  data:
+    resources:
+      requests: {cpu: 100m, memory: 1Gi}
+      limits: null
+    persistence:
+      size: 500Mi

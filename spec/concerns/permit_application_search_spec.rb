@@ -153,7 +153,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
         expect(
           controller.instance_variable_get(
             :@jurisdiction_permit_application_search
-          ).results
+          ).to_a
         ).to match_array(
           submitted_permit_applications + resubmitted_permit_applications +
             revisions_requested_permit_applications
@@ -171,7 +171,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
             :@jurisdiction_permit_application_meta
           )
 
-        expect(search.results.map(&:status)).not_to include("new_draft")
+        expect(search.to_a.map(&:status)).not_to include("new_draft")
         expect(meta[:total_count]).to eq(
           submitted_permit_applications.size +
             resubmitted_permit_applications.size +
@@ -194,7 +194,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
         expect(
           controller.instance_variable_get(
             :@jurisdiction_permit_application_search
-          ).results
+          ).to_a
         ).to match_array(
           submitted_permit_applications + resubmitted_permit_applications +
             revisions_requested_permit_applications
@@ -250,7 +250,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
           results =
             controller.instance_variable_get(
               :@jurisdiction_permit_application_search
-            ).results
+            ).to_a
 
           expect(results).to match_array(submitted_permit_applications)
         end
@@ -276,7 +276,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
           results =
             controller.instance_variable_get(
               :@jurisdiction_permit_application_search
-            ).results
+            ).to_a
 
           expect(results).to match_array(resubmitted_permit_applications)
         end
@@ -302,7 +302,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
           results =
             controller.instance_variable_get(
               :@jurisdiction_permit_application_search
-            ).results
+            ).to_a
 
           expect(results).to include(*submitted_permit_applications)
           expect(results).to include(*revisions_requested_permit_applications)
@@ -328,7 +328,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
           results =
             controller.instance_variable_get(
               :@jurisdiction_permit_application_search
-            ).results
+            ).to_a
 
           submitted_ids = submitted_permit_applications.map(&:id)
           revisions_ids = revisions_requested_permit_applications.map(&:id)
@@ -365,7 +365,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
           results =
             controller.instance_variable_get(
               :@jurisdiction_permit_application_search
-            ).results
+            ).to_a
 
           submitted_ids = submitted_permit_applications.map(&:id)
           resubmitted_ids = resubmitted_permit_applications.map(&:id)
@@ -403,7 +403,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
         results =
           controller.instance_variable_get(
             :@jurisdiction_permit_application_search
-          ).results
+          ).to_a
         expect(results.map(&:permit_project_id).uniq).to eq([target_project.id])
         expect(results).to match_array(submitted_permit_applications)
       end
@@ -443,7 +443,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
           results =
             controller.instance_variable_get(
               :@jurisdiction_permit_application_search
-            ).results
+            ).to_a
 
           expect(results).to match_array(draft_permit_applications)
         end
@@ -457,7 +457,7 @@ RSpec.describe Api::Concerns::Search::JurisdictionPermitApplications,
           results =
             controller.instance_variable_get(
               :@jurisdiction_permit_application_search
-            ).results
+            ).to_a
 
           expect(results).to match_array(draft_permit_applications)
         end

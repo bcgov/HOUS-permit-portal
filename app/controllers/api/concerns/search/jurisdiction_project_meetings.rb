@@ -24,8 +24,7 @@ module Api::Concerns::Search::JurisdictionProjectMeetings
         )
       )
 
-    @jurisdiction_project_meetings =
-      @jurisdiction_project_meeting_search.results
+    @jurisdiction_project_meetings = @jurisdiction_project_meeting_search.to_a
     @jurisdiction_project_meeting_meta = {
       total_pages: @jurisdiction_project_meeting_search.total_pages,
       current_page: @jurisdiction_project_meeting_search.current_page,

@@ -8,7 +8,7 @@ class Api::OverheatingCodesController < Api::ApplicationController
   def index
     authorize OverheatingCode
     perform_overheating_code_search
-    render_success @overheating_code_search.results,
+    render_success @overheating_code_search.to_a,
                    nil,
                    {
                      meta: page_meta(@overheating_code_search),
