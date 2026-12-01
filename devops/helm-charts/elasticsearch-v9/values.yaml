@@ -1,3 +1,22 @@
+# Leave unset to use Elasticsearch's default for Searchkick indexes.
+searchkickIndexReplicas: null
+# Base names of the application's Searchkick indexes.
+searchkickIndexNames:
+  - collaborators
+  - contacts
+  - jurisdictions
+  - overheating_codes
+  - permit_applications
+  - permit_projects
+  - pre_checks
+  - project_meetings
+  - release_notes
+  - requirement_blocks
+  - requirement_questions
+  - requirement_templates
+  - step_codes
+  - users
+
 elasticsearch:
   fullnameOverride: elasticsearch-v9
   clusterName: permit-portal-search-v9

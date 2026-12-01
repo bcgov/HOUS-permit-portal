@@ -1,3 +1,6 @@
+# Dev has one data node, so it can only allocate primary shards.
+searchkickIndexReplicas: 0
+
 elasticsearch:
   image:
     repository: image-registry.openshift-image-registry.svc:5000/bb18ab-dev/elasticsearch
