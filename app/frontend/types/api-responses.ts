@@ -8,7 +8,7 @@ import { IRequirementBlock } from "../models/requirement-block"
 import { IRequirementQuestion } from "../models/requirement-question"
 import { IRequirementTemplate } from "../models/requirement-template"
 import { IUser } from "../models/user"
-import { INotification, IOption, IProjectPerson, ITemplateVersionDiff } from "./types"
+import { INotification, IOption, IProjectMembership, ITemplateVersionDiff } from "./types"
 
 export interface IApiResponse<TData, TMeta> {
   data: TData
@@ -43,9 +43,10 @@ export interface IProjectPeopleMeta extends IPageMeta {
   roleTags?: string[]
   primaryContactName?: string | null
   alternateContactNames?: string[]
+  currentUserMembership?: IProjectMembership | null
 }
 
-export interface IProjectMembershipsResponse extends IApiResponse<IProjectPerson[], IProjectPeopleMeta> {}
+export interface IProjectMembershipsResponse extends IApiResponse<IProjectMembership[], IProjectPeopleMeta> {}
 
 export interface IJurisdictionProjectMeetingMeta extends IPageMeta {
   statusCounts?: Record<string, number>

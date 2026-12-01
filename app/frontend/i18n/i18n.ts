@@ -1629,6 +1629,7 @@ Thank you,
           people: {
             searchPlaceholder: "Search by name",
             addPerson: "Add a person",
+            myMembership: "Your details",
             inviteDisabled:
               "You do not have permission to invite people. Please contact a project member with Full access.",
             addPersonTitle: "Add a person to this project",
@@ -1687,6 +1688,8 @@ Thank you,
             shareContactSkip: "Skip for now",
             shareContactContinue: "Continue",
             shareContactUseProfile: "Use my profile info",
+            shareContactSourceProfile: "Use contact details from your profile",
+            shareContactSourceProject: "Set contact details for this project only",
             shareContactEmailInvalid: "Enter a valid email address",
             cannotBeProjectContact:
               "This person has not shared contact details, so they cannot be chosen as a project contact.",

@@ -1,7 +1,12 @@
 class ProjectMembershipBlueprint < Blueprinter::Base
   identifier :id
 
-  fields :user_id, :access, :contact_designation, :allow_invite, :status
+  fields :user_id,
+         :permit_project_id,
+         :access,
+         :contact_designation,
+         :allow_invite,
+         :status
 
   field :use_profile_contact do |membership|
     membership.using_profile_contact?

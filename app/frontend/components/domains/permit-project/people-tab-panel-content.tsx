@@ -20,7 +20,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { DotsThreeVertical, Info, Plus, Users } from "@phosphor-icons/react"
+import { DotsThreeVertical, Info, Plus, User, Users } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -29,7 +29,7 @@ import { useSearch } from "../../../hooks/use-search"
 import { IPermitProject } from "../../../models/permit-project"
 import { useMst } from "../../../setup/root"
 import { EProjectAccess, EProjectContactDesignation, EProjectMembershipStatus } from "../../../types/enums"
-import { IProjectPerson } from "../../../types/types"
+import { IProjectMembership } from "../../../types/types"
 import { Paginator } from "../../shared/base/inputs/paginator"
 import { PerPageSelect } from "../../shared/base/inputs/per-page-select"
 import { ModelSearchInput } from "../../shared/base/model-search-input"
@@ -68,6 +68,7 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
   const currentUser = userStore.currentUser
   const {
     tablePeople,
+    currentUserMembership,
     isSearching,
     accessFilter,
     setAccessFilter,
@@ -89,7 +90,7 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
     primaryContactName,
     alternateContactNames,
   } = projectPeopleStore
-  const [selectedPerson, setSelectedPerson] = useState<IProjectPerson | null>(null)
+  const [selectedPerson, setSelectedPerson] = useState<IProjectMembership | null>(null)
   const [startSharing, setStartSharing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -102,26 +103,35 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
     setStartSharing(false)
   }, [permitProject.id])
 
+  const myMembership = currentUserMembership?.permitProjectId === permitProject.id ? currentUserMembership : null
+
   useEffect(() => {
-    if (!wantsShareContact || isSearching) return
-    const self = tablePeople.find((person) => person.userId && person.userId === currentUser?.id)
-    if (!self) return
+    if (!wantsShareContact || isSearching || !myMembership) return
+    const self = tablePeople.find((person) => person.id === myMembership.id) ?? myMembership
     setSelectedPerson(self)
     setStartSharing(true)
     const next = new URLSearchParams(searchParams)
     next.delete("shareContact")
     setSearchParams(next, { replace: true })
-  }, [wantsShareContact, isSearching, tablePeople, currentUser?.id, searchParams, setSearchParams])
+  }, [wantsShareContact, isSearching, myMembership, tablePeople, searchParams, setSearchParams])
 
   useEffect(() => {
     if (!selectedPerson || isSearching || isSaving) return
+    if (selectedPerson.userId && selectedPerson.userId === currentUser?.id) return
     if (!tablePeople.some((person) => person.id === selectedPerson.id)) {
       setSelectedPerson(null)
     }
-  }, [tablePeople, isSearching, isSaving, selectedPerson])
+  }, [tablePeople, isSearching, isSaving, selectedPerson, currentUser?.id])
 
-  const selectPerson = (person: IProjectPerson) => {
+  const selectPerson = (person: IProjectMembership) => {
     setSelectedPerson(person)
+  }
+
+  const openMyMembership = () => {
+    if (!myMembership) return
+    const self = tablePeople.find((person) => person.id === myMembership.id) ?? myMembership
+    setStartSharing(false)
+    setSelectedPerson(self)
   }
 
   const handleSave = async (changes: {
@@ -208,43 +218,51 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
                 {t("permitProject.details.people")}
               </Heading>
             </Flex>
-            {!readOnly &&
-              (projectAccess?.invitePeople ? (
-                <RouterLinkButton
-                  variant="primary"
-                  leftIcon={<Icon as={Plus} />}
-                  to={`/projects/${permitProject.id}/people/new`}
-                >
-                  {t("permitProject.people.addPerson")}
-                </RouterLinkButton>
-              ) : (
-                <Popover trigger="hover" placement="bottom-end" isLazy openDelay={200}>
-                  <PopoverTrigger>
-                    <Box as="span" display="inline-block">
-                      <Button variant="primary" leftIcon={<Icon as={Plus} />} isDisabled>
-                        {t("permitProject.people.addPerson")}
-                      </Button>
-                    </Box>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    bg="gray.700"
-                    color="whiteAlpha.900"
-                    border="none"
-                    borderRadius="sm"
-                    boxShadow="md"
-                    fontSize="sm"
-                    fontWeight="medium"
-                    w="auto"
-                    maxW="280px"
-                    sx={{ "--popper-arrow-bg": "var(--chakra-colors-gray-700)" }}
+            {!readOnly && (
+              <HStack spacing={3}>
+                {myMembership && (
+                  <Button variant="tertiary" leftIcon={<Icon as={User} />} onClick={openMyMembership}>
+                    {t("permitProject.people.myMembership")}
+                  </Button>
+                )}
+                {projectAccess?.invitePeople ? (
+                  <RouterLinkButton
+                    variant="primary"
+                    leftIcon={<Icon as={Plus} />}
+                    to={`/projects/${permitProject.id}/people/new`}
                   >
-                    <PopoverArrow bg="gray.700" />
-                    <PopoverBody px={2} py={1}>
-                      {t("permitProject.people.inviteDisabled")}
-                    </PopoverBody>
-                  </PopoverContent>
-                </Popover>
-              ))}
+                    {t("permitProject.people.addPerson")}
+                  </RouterLinkButton>
+                ) : (
+                  <Popover trigger="hover" placement="bottom-end" isLazy openDelay={200}>
+                    <PopoverTrigger>
+                      <Box as="span" display="inline-block">
+                        <Button variant="primary" leftIcon={<Icon as={Plus} />} isDisabled>
+                          {t("permitProject.people.addPerson")}
+                        </Button>
+                      </Box>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      bg="gray.700"
+                      color="whiteAlpha.900"
+                      border="none"
+                      borderRadius="sm"
+                      boxShadow="md"
+                      fontSize="sm"
+                      fontWeight="medium"
+                      w="auto"
+                      maxW="280px"
+                      sx={{ "--popper-arrow-bg": "var(--chakra-colors-gray-700)" }}
+                    >
+                      <PopoverArrow bg="gray.700" />
+                      <PopoverBody px={2} py={1}>
+                        {t("permitProject.people.inviteDisabled")}
+                      </PopoverBody>
+                    </PopoverContent>
+                  </Popover>
+                )}
+              </HStack>
+            )}
           </Flex>
 
           <Flex direction="column" gap={4} w="full">
@@ -399,7 +417,7 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
       </Flex>
       {selectedPerson && (
         <PersonDetailsPanel
-          person={selectedPerson}
+          membership={selectedPerson}
           isSelf={!readOnly && Boolean(selectedPerson.userId && selectedPerson.userId === currentUser?.id)}
           canEditRoleTags={!readOnly && selectedPerson.canEditRoleTags}
           canManageStanding={!readOnly && !!projectAccess?.manageMemberStanding}

@@ -694,9 +694,10 @@ export interface IPermitApplicationSearchFilters {
   query?: string
 }
 
-export interface IProjectPerson {
+export interface IProjectMembership {
   id: string
   userId: string | null
+  permitProjectId?: string | null
   name: string
   firstName?: string | null
   organization?: string | null

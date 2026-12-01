@@ -198,6 +198,7 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
       expect(rows).to all(
         satisfy { |row| !row.key?("email") && !row.key?("invited_email") }
       )
+      expect(json_response["meta"]["current_user_membership"]).to be_nil
     end
   end
 
@@ -236,6 +237,29 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
       expect(json_response["data"].first).to include(
         "access" => "full",
         "contact_designation" => "primary"
+      )
+    end
+
+    it "includes the signed-in member when that row is not in the results" do
+      sign_in member
+
+      post "/api/permit_projects/#{project.id}/memberships/search",
+           params: {
+             query: "Olivia"
+           },
+           headers: headers,
+           as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["data"].map { |row| row["name"] }).to eq(
+        ["Olivia Owner"]
+      )
+      expect(json_response["meta"]["current_user_membership"]).to include(
+        "id" => membership.id,
+        "user_id" => member.id,
+        "permit_project_id" => project.id,
+        "name" => "Mina Member",
+        "access" => "full"
       )
     end
 

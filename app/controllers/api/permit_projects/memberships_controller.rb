@@ -17,7 +17,11 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
                    {
                      blueprint: ProjectMembershipBlueprint,
                      blueprint_opts: membership_blueprint_opts,
-                     meta: project_people_meta
+                     meta:
+                       project_people_meta.merge(
+                         current_user_membership:
+                           current_user_membership_payload
+                       )
                    }
   end
 
@@ -201,6 +205,22 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
 
   def membership_blueprint_opts
     { project_access: project_access }
+  end
+
+  # The people table is paged. This is the signed-in member even when their
+  # row is on another page or hidden by the current filters.
+  def current_user_membership_payload
+    membership =
+      @permit_project
+        .project_memberships
+        .includes(:user)
+        .find_by(user_id: current_user.id)
+    return unless membership
+
+    ProjectMembershipBlueprint.render_as_hash(
+      membership,
+      project_access: project_access
+    )
   end
 
   # Role tags are a lower bar than access, contact designation, and allow_invite.

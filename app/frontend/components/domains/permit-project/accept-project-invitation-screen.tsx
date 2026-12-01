@@ -1,4 +1,4 @@
-import { Avatar, Box, Button, Checkbox, Divider, Flex, Heading, HStack, Text, VStack } from "@chakra-ui/react"
+import { Avatar, Box, Button, Divider, Flex, Heading, HStack, Text, VStack } from "@chakra-ui/react"
 import { observer } from "mobx-react-lite"
 import React, { useEffect, useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
@@ -13,6 +13,7 @@ import { CenterContainer } from "../../shared/containers/center-container"
 import { EmailFormControl } from "../../shared/form/email-form-control"
 import { PhoneFormControl } from "../../shared/form/input-form-control"
 import { RouterLinkButton } from "../../shared/navigation/router-link-button"
+import { ContactSourceChoice } from "./contact-source-choice"
 
 type TShareContactForm = {
   projectContactEmail: string
@@ -30,14 +31,13 @@ export const AcceptProjectInvitationScreen = observer(() => {
 
   const [invitation, setInvitation] = useState<IProjectInvitation | null>(null)
   const [accepted, setAccepted] = useState<IAcceptedProjectInvitation | null>(null)
-  const [manualContact, setManualContact] = useState({ email: "", phone: "" })
   const [useProfileInfo, setUseProfileInfo] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const formMethods = useForm<TShareContactForm>({
     defaultValues: { projectContactEmail: "", projectContactPhone: "" },
   })
-  const { clearErrors, getValues, handleSubmit, setValue } = formMethods
+  const { clearErrors, handleSubmit } = formMethods
 
   useEffect(() => {
     let isMounted = true
@@ -117,26 +117,15 @@ export const AcceptProjectInvitationScreen = observer(() => {
     if (accepted) finish(accepted)
   }
 
-  const handleUseProfileInfo = (checked: boolean) => {
-    setUseProfileInfo(checked)
-    if (checked) {
-      setManualContact({
-        email: getValues("projectContactEmail") ?? "",
-        phone: getValues("projectContactPhone") ?? "",
-      })
-      setValue("projectContactEmail", currentUser?.email ?? "")
-      setValue("projectContactPhone", currentUser?.phoneNumber ?? "")
-      clearErrors()
-      return
-    }
-    setValue("projectContactEmail", manualContact.email)
-    setValue("projectContactPhone", manualContact.phone)
+  const handleUseProfileInfo = (useProfile: boolean) => {
+    setUseProfileInfo(useProfile)
+    if (useProfile) clearErrors()
   }
 
   const handleContinueContact = async (values: TShareContactForm) => {
     if (!accepted) return
-    const email = values.projectContactEmail.trim()
-    const phone = values.projectContactPhone.trim()
+    const email = values.projectContactEmail?.trim() ?? ""
+    const phone = values.projectContactPhone?.trim() ?? ""
     if (!useProfileInfo && !email && !phone) {
       finish(accepted)
       return
@@ -183,31 +172,27 @@ export const AcceptProjectInvitationScreen = observer(() => {
           </Text>
           <FormProvider {...formMethods}>
             <Flex as="form" direction="column" onSubmit={handleSubmit(handleContinueContact)}>
-              <EmailFormControl
-                fieldName="projectContactEmail"
-                label={t("permitProject.people.personalDetailsFields.email")}
-                validate
-                showOptional={false}
-                maxW="440px"
-                mb={4}
-                inputProps={{ isDisabled: useProfileInfo }}
-              />
-              <PhoneFormControl
-                fieldName="projectContactPhone"
-                label={t("permitProject.people.personalDetailsFields.phone")}
-                showOptional={false}
-                maxW="440px"
-                mb={5}
-                inputProps={{ isDisabled: useProfileInfo }}
-              />
-              <Checkbox
-                isChecked={useProfileInfo}
-                onChange={(event) => handleUseProfileInfo(event.target.checked)}
-                mb={5}
+              <ContactSourceChoice
+                useProfile={useProfileInfo}
+                profileEmail={currentUser?.email}
+                profilePhone={currentUser?.phoneNumber}
+                onChange={handleUseProfileInfo}
               >
-                {t("permitProject.people.shareContactUseProfile")}
-              </Checkbox>
-              <HStack spacing={4}>
+                <EmailFormControl
+                  fieldName="projectContactEmail"
+                  label={t("permitProject.people.personalDetailsFields.email")}
+                  validate
+                  showOptional={false}
+                  maxW="440px"
+                />
+                <PhoneFormControl
+                  fieldName="projectContactPhone"
+                  label={t("permitProject.people.personalDetailsFields.phone")}
+                  showOptional={false}
+                  maxW="440px"
+                />
+              </ContactSourceChoice>
+              <HStack spacing={4} mt={5}>
                 <Button variant="secondary" type="button" onClick={handleSkipContact} isDisabled={isSubmitting}>
                   {t("permitProject.people.shareContactSkip")}
                 </Button>

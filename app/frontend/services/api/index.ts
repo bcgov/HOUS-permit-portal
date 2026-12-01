@@ -96,7 +96,7 @@ import {
   IProjectGrant,
   IProjectInvitation,
   IProjectMeetingInboxSearchFilters,
-  IProjectPerson,
+  IProjectMembership,
   IReportGenerationIssue,
   ISubmissionContact,
   ITemplateVersionDiff,
@@ -519,14 +519,14 @@ export class Api {
       contactDesignation?: EProjectContactDesignation
     }
   ) {
-    return this.client.post<IApiResponse<IProjectPerson, Record<string, never>>>(
+    return this.client.post<IApiResponse<IProjectMembership, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships`,
       { membership }
     )
   }
 
   async reinvitePermitProjectMembership(permitProjectId: string, membershipId: string) {
-    return this.client.post<IApiResponse<IProjectPerson, Record<string, never>>>(
+    return this.client.post<IApiResponse<IProjectMembership, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships/${membershipId}/reinvite`
     )
   }
@@ -541,7 +541,7 @@ export class Api {
       allowInvite?: boolean
     }
   ) {
-    return this.client.patch<IApiResponse<IProjectPerson, Record<string, never>>>(
+    return this.client.patch<IApiResponse<IProjectMembership, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships/${membershipId}`,
       { membership }
     )
@@ -572,7 +572,7 @@ export class Api {
       useProfileContact?: boolean
     }
   ) {
-    return this.client.patch<IApiResponse<IProjectPerson, Record<string, never>>>(
+    return this.client.patch<IApiResponse<IProjectMembership, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships/${membershipId}/share_contact_details`,
       { membership }
     )

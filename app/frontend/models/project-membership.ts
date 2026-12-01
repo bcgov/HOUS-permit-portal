@@ -4,6 +4,7 @@ import { EProjectAccess, EProjectContactDesignation, EProjectMembershipStatus } 
 export const ProjectMembershipModel = types.model("ProjectMembershipModel", {
   id: types.identifier,
   userId: types.maybeNull(types.string),
+  permitProjectId: types.maybeNull(types.string),
   name: types.string,
   firstName: types.maybeNull(types.string),
   organization: types.maybeNull(types.string),

@@ -2,7 +2,6 @@ import {
   Avatar,
   Box,
   Button,
-  Checkbox,
   Flex,
   FormControl,
   FormErrorMessage,
@@ -24,7 +23,7 @@ import {
   EProjectContactDesignation,
   EProjectMembershipStatus,
 } from "../../../types/enums"
-import { IProjectPerson } from "../../../types/types"
+import { IProjectMembership } from "../../../types/types"
 import { CustomMessageBox } from "../../shared/base/custom-message-box"
 import { InfoTooltip } from "../../shared/info-tooltip"
 import { ConfirmationModal } from "../../shared/modals/confirmation-modal"
@@ -32,9 +31,10 @@ import { RouterLink } from "../../shared/navigation/router-link"
 import { ProjectAccessTag } from "../../shared/permit-projects/project-access-tag"
 import { ProjectRoleSelect } from "../../shared/select/selectors/project-role-select"
 import { AllowInviteField } from "./allow-invite-field"
+import { ContactSourceChoice } from "./contact-source-choice"
 
 interface IPersonDetailsPanelProps {
-  person: IProjectPerson
+  membership: IProjectMembership
   isSelf?: boolean
   // Three levels: role tags (Expanded on self and Limited), access and
   // contact designation (Full), and re-send (same as invite).
@@ -346,7 +346,7 @@ const AccessEditor = ({
 }
 
 export const PersonDetailsPanel = ({
-  person,
+  membership,
   isSelf = false,
   canEditRoleTags,
   canManageStanding,
@@ -365,44 +365,35 @@ export const PersonDetailsPanel = ({
   onRemove,
 }: IPersonDetailsPanelProps) => {
   const { t } = useTranslation()
-  const isActive = person.status === EProjectMembershipStatus.active
-  const isExpired = person.status === EProjectMembershipStatus.expired
+  const isActive = membership.status === EProjectMembershipStatus.active
+  const isExpired = membership.status === EProjectMembershipStatus.expired
   const [view, setView] = useState<TPanelView>("summary")
   const [draftRoles, setDraftRoles] = useState<string[]>([])
-  const [draftContact, setDraftContact] = useState<EProjectContactDesignation>(person.contactDesignation)
-  const [draftAccess, setDraftAccess] = useState<EProjectAccess | null>(person.access)
+  const [draftContact, setDraftContact] = useState<EProjectContactDesignation>(membership.contactDesignation)
+  const [draftAccess, setDraftAccess] = useState<EProjectAccess | null>(membership.access)
   const [draftEmail, setDraftEmail] = useState("")
   const [draftPhone, setDraftPhone] = useState("")
-  const [manualContact, setManualContact] = useState({ email: "", phone: "" })
   const [useProfileInfo, setUseProfileInfo] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
   const [resent, setResent] = useState(false)
-  const hasSharedContact = Boolean(person.projectContactEmail || person.projectContactPhone)
+  const hasSharedContact = Boolean(membership.projectContactEmail || membership.projectContactPhone)
   const isDesignatedContact =
-    person.contactDesignation === EProjectContactDesignation.primary ||
-    person.contactDesignation === EProjectContactDesignation.alternate
+    membership.contactDesignation === EProjectContactDesignation.primary ||
+    membership.contactDesignation === EProjectContactDesignation.alternate
   const needsSharedContact = isActive && isDesignatedContact && !hasSharedContact
   const canDesignateContact = canManageStanding && isActive && hasSharedContact
 
   const fillShareDrafts = () => {
-    setDraftEmail(person.projectContactEmail ?? "")
-    setDraftPhone(person.projectContactPhone ?? "")
-    setManualContact({ email: "", phone: "" })
-    setUseProfileInfo(Boolean(person.useProfileContact))
+    const usingProfile = Boolean(membership.useProfileContact)
+    setUseProfileInfo(usingProfile)
+    setDraftEmail(usingProfile ? "" : (membership.projectContactEmail ?? ""))
+    setDraftPhone(usingProfile ? "" : (membership.projectContactPhone ?? ""))
     setShareError(null)
   }
 
-  const handleUseProfileInfo = (checked: boolean) => {
-    setUseProfileInfo(checked)
-    if (checked) {
-      setManualContact({ email: draftEmail, phone: draftPhone })
-      setDraftEmail(profileEmail ?? "")
-      setDraftPhone(profilePhone ?? "")
-      setShareError(null)
-      return
-    }
-    setDraftEmail(manualContact.email)
-    setDraftPhone(manualContact.phone)
+  const handleUseProfileInfo = (useProfile: boolean) => {
+    setUseProfileInfo(useProfile)
+    if (useProfile) setShareError(null)
   }
 
   useEffect(() => {
@@ -413,7 +404,7 @@ export const PersonDetailsPanel = ({
       return
     }
     setView("summary")
-  }, [person.id, startSharing])
+  }, [membership.id, startSharing])
 
   const contactLabel = (designation: EProjectContactDesignation) => {
     if (designation === EProjectContactDesignation.primary) return t("permitProject.people.primaryContact")
@@ -422,9 +413,9 @@ export const PersonDetailsPanel = ({
   }
 
   const openView = (next: Exclude<TPanelView, "summary" | "resend">) => {
-    if (next === "role") setDraftRoles([...person.roleTags])
-    if (next === "contact") setDraftContact(person.contactDesignation)
-    if (next === "access") setDraftAccess(person.access)
+    if (next === "role") setDraftRoles([...membership.roleTags])
+    if (next === "contact") setDraftContact(membership.contactDesignation)
+    if (next === "access") setDraftAccess(membership.access)
     setView(next)
   }
 
@@ -467,19 +458,19 @@ export const PersonDetailsPanel = ({
       if (saved) setView("summary")
       return
     }
-    if (view === "role" && !sameTags(draftRoles, person.roleTags)) {
+    if (view === "role" && !sameTags(draftRoles, membership.roleTags)) {
       await Promise.resolve(onSave({ roleTags: draftRoles }))
     }
-    if (view === "contact" && draftContact !== person.contactDesignation) {
+    if (view === "contact" && draftContact !== membership.contactDesignation) {
       await Promise.resolve(onSave({ contactDesignation: draftContact }))
     }
-    if (view === "access" && draftAccess && draftAccess !== person.access) {
+    if (view === "access" && draftAccess && draftAccess !== membership.access) {
       await Promise.resolve(onSave({ access: draftAccess }))
     }
     setView("summary")
   }
 
-  const changingOwnAccess = isSelf && view === "access" && !!draftAccess && draftAccess !== person.access
+  const changingOwnAccess = isSelf && view === "access" && !!draftAccess && draftAccess !== membership.access
 
   const changeButton = (next: Exclude<TPanelView, "summary" | "resend">, canChange: boolean) =>
     canChange ? (
@@ -522,9 +513,9 @@ export const PersonDetailsPanel = ({
         borderColor="border.light"
       >
         <Flex align="center" gap={3} minW={0}>
-          <Avatar name={person.name} size="md" bg="semantic.warningLight" color="text.primary" />
+          <Avatar name={membership.name} size="md" bg="semantic.warningLight" color="text.primary" />
           <Text fontWeight="bold" fontSize="lg" noOfLines={2}>
-            {person.name}
+            {membership.name}
           </Text>
         </Flex>
         <IconButton aria-label={t("ui.close")} icon={<X />} variant="ghost" onClick={onClose} />
@@ -537,7 +528,7 @@ export const PersonDetailsPanel = ({
               <CustomMessageBox
                 status={EFlashMessageStatus.success}
                 title={t("permitProject.people.inviteResentTitle")}
-                description={t("permitProject.people.inviteResentDescription", { name: person.name })}
+                description={t("permitProject.people.inviteResentDescription", { name: membership.name })}
               />
             )}
 
@@ -574,22 +565,22 @@ export const PersonDetailsPanel = ({
                       [
                         {
                           label: t("permitProject.people.personalDetailsFields.name"),
-                          value: person.name || t("ui.notProvided"),
+                          value: membership.name || t("ui.notProvided"),
                         },
                         {
                           label: t("permitProject.people.personalDetailsFields.organization"),
-                          value: person.organization || t("ui.notProvided"),
+                          value: membership.organization || t("ui.notProvided"),
                         },
-                        person.projectContactEmail
+                        membership.projectContactEmail
                           ? {
                               label: t("permitProject.people.personalDetailsFields.email"),
-                              value: person.projectContactEmail,
+                              value: membership.projectContactEmail,
                             }
                           : null,
-                        person.projectContactPhone
+                        membership.projectContactPhone
                           ? {
                               label: t("permitProject.people.personalDetailsFields.phone"),
-                              value: person.projectContactPhone,
+                              value: membership.projectContactPhone,
                             }
                           : null,
                       ].filter((item) => item !== null) as { label: string; value: string }[]
@@ -673,7 +664,7 @@ export const PersonDetailsPanel = ({
                 {t("permitProject.people.projectRole")}
               </Text>
               <VStack align="stretch" spacing={3}>
-                <Text fontSize="md">{person.roleTags.join(", ") || t("ui.notProvided")}</Text>
+                <Text fontSize="md">{membership.roleTags.join(", ") || t("ui.notProvided")}</Text>
                 {changeButton("role", canEditRoleTags)}
               </VStack>
             </Box>
@@ -685,7 +676,7 @@ export const PersonDetailsPanel = ({
                 {t("permitProject.people.projectContact")}
               </Text>
               <VStack align="stretch" spacing={3}>
-                <Text fontSize="md">{contactLabel(person.contactDesignation)}</Text>
+                <Text fontSize="md">{contactLabel(membership.contactDesignation)}</Text>
                 {needsSharedContact && (
                   <CustomMessageBox status={EFlashMessageStatus.warning}>
                     <Text as="div" fontSize="md">
@@ -719,7 +710,7 @@ export const PersonDetailsPanel = ({
                 {canManageStanding &&
                   isActive &&
                   !hasSharedContact &&
-                  person.contactDesignation === EProjectContactDesignation.none && (
+                  membership.contactDesignation === EProjectContactDesignation.none && (
                     <Text fontSize="sm" color="text.secondary">
                       {t("permitProject.people.cannotBeProjectContact")}
                     </Text>
@@ -735,11 +726,11 @@ export const PersonDetailsPanel = ({
                 {t("permitProject.people.projectAccess")}
               </Text>
               <VStack align="stretch" spacing={3}>
-                {person.access && <ProjectAccessTag access={person.access} alignSelf="flex-start" />}
-                {person.access && (
-                  <Text fontSize="md">{t(`permitProject.people.accessDescription.${person.access}`)}</Text>
+                {membership.access && <ProjectAccessTag access={membership.access} alignSelf="flex-start" />}
+                {membership.access && (
+                  <Text fontSize="md">{t(`permitProject.people.accessDescription.${membership.access}`)}</Text>
                 )}
-                {person.access && (
+                {membership.access && (
                   <RouterLink to="/compare-access-levels" color="text.link" fontSize="md" alignSelf="flex-start">
                     {t("permitProject.people.compareAccessLevels")}
                   </RouterLink>
@@ -752,13 +743,13 @@ export const PersonDetailsPanel = ({
               <Text fontWeight="bold" fontSize="md">
                 {t("permitProject.people.additionalAccess")}
               </Text>
-              {person.access === EProjectAccess.expanded && canManageStanding ? (
+              {membership.access === EProjectAccess.expanded && canManageStanding ? (
                 <Box mt={2.5}>
                   <AllowInviteField
-                    value={person.allowInvite === true}
+                    value={membership.allowInvite === true}
                     isDisabled={isSaving}
                     onChange={(allowInvite) => {
-                      if (allowInvite === (person.allowInvite === true)) return
+                      if (allowInvite === (membership.allowInvite === true)) return
                       void onSave({ allowInvite })
                     }}
                   />
@@ -826,7 +817,7 @@ export const PersonDetailsPanel = ({
             <Text {...sectionTitleProps}>{t("permitProject.people.resendPanel.title")}</Text>
             <Text fontSize="md">
               {t("permitProject.people.resendPanel.description", {
-                firstName: person.firstName || person.name,
+                firstName: membership.firstName || membership.name,
               })}
             </Text>
           </VStack>
@@ -847,35 +838,33 @@ export const PersonDetailsPanel = ({
             <Text fontSize="md" lineHeight="1.68">
               {t("permitProject.people.shareContactIntro")}
             </Text>
-            <FormControl isInvalid={!!shareError}>
-              <FormLabel fontWeight="bold">{t("permitProject.people.personalDetailsFields.email")}</FormLabel>
-              <Input
-                type="email"
-                value={draftEmail}
-                bg="greys.white"
-                isDisabled={useProfileInfo}
-                onChange={(event) => setDraftEmail(event.target.value)}
-              />
-              <FormErrorMessage>{shareError}</FormErrorMessage>
-            </FormControl>
-            <FormControl>
-              <FormLabel fontWeight="bold">{t("permitProject.people.personalDetailsFields.phone")}</FormLabel>
-              <Input
-                value={draftPhone}
-                bg="greys.white"
-                isDisabled={useProfileInfo}
-                onChange={(event) => setDraftPhone(event.target.value)}
-              />
-            </FormControl>
-            <Checkbox isChecked={useProfileInfo} onChange={(event) => handleUseProfileInfo(event.target.checked)}>
-              {t("permitProject.people.shareContactUseProfile")}
-            </Checkbox>
+            <ContactSourceChoice
+              useProfile={useProfileInfo}
+              profileEmail={profileEmail}
+              profilePhone={profilePhone}
+              onChange={handleUseProfileInfo}
+            >
+              <FormControl isInvalid={!!shareError}>
+                <FormLabel fontWeight="bold">{t("permitProject.people.personalDetailsFields.email")}</FormLabel>
+                <Input
+                  type="email"
+                  value={draftEmail}
+                  bg="greys.white"
+                  onChange={(event) => setDraftEmail(event.target.value)}
+                />
+                <FormErrorMessage>{shareError}</FormErrorMessage>
+              </FormControl>
+              <FormControl>
+                <FormLabel fontWeight="bold">{t("permitProject.people.personalDetailsFields.phone")}</FormLabel>
+                <Input value={draftPhone} bg="greys.white" onChange={(event) => setDraftPhone(event.target.value)} />
+              </FormControl>
+            </ContactSourceChoice>
           </VStack>
         )}
         {view === "contact" && (
           <ContactEditor
-            personName={person.name}
-            currentDesignation={person.contactDesignation}
+            personName={membership.name}
+            currentDesignation={membership.contactDesignation}
             draftContact={draftContact}
             primaryContactName={primaryContactName}
             alternateContactNames={alternateContactNames}
