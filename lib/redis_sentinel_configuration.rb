@@ -5,7 +5,7 @@ require "resolv"
 module RedisSentinelConfiguration
   def self.sentinels
     # Bitnami and CloudPirates publish the same port with different SRV names.
-    port_name = ENV.fetch("REDIS_SENTINEL_SERVICE_PORT_NAME", "tcp-sentinel")
+    port_name = ENV.fetch("REDIS_SENTINEL_SERVICE_PORT_NAME", "sentinel")
     service = "_#{port_name}._tcp.#{ENV.fetch("REDIS_SENTINEL_HEADLESS")}"
     records =
       Resolv::DNS.open do |dns|
