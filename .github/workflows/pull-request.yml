@@ -126,6 +126,11 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      - name: Generate Test Secret Key
+        run: |
+          test_secret_key="$(ruby -rsecurerandom -e 'print SecureRandom.hex(64)')"
+          echo "::add-mask::$test_secret_key"
+          echo "SECRET_KEY_BASE=$test_secret_key" >> "$GITHUB_ENV"
       - name: Setup Test Database
         run: |
           cp config/database.yml.local config/database.yml
