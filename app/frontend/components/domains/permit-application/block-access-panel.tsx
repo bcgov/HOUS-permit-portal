@@ -7,7 +7,7 @@ import { IPermitApplication } from "../../../models/permit-application"
 import { IProjectMembership } from "../../../models/project-membership"
 import { useMst } from "../../../setup/root"
 import { stickyBelowNavBar } from "../../../styles/nav-bar-offset"
-import { EProjectAccess } from "../../../types/enums"
+import { EProjectAccess, EProjectGrantKind } from "../../../types/enums"
 import { IOption } from "../../../types/types"
 import { SharedSpinner } from "../../shared/base/shared-spinner"
 import { RouterLink } from "../../shared/navigation/router-link"
@@ -74,10 +74,10 @@ export const BlockAccessPanel = observer(function BlockAccessPanel({
   }, [permitApplication.id, requirementBlockId])
 
   const hasApplicationGrant = (person: IProjectMembership) =>
-    grants.some((grant) => grant.projectMembershipId === person.id && grant.kind === "application")
+    grants.some((grant) => grant.projectMembershipId === person.id && grant.kind === EProjectGrantKind.application)
 
   const blockGrants = grants.filter(
-    (grant) => grant.kind === "block" && grant.requirementBlockId === requirementBlockId
+    (grant) => grant.kind === EProjectGrantKind.block && grant.requirementBlockId === requirementBlockId
   )
 
   const alreadyEdits = people.filter(
@@ -110,7 +110,7 @@ export const BlockAccessPanel = observer(function BlockAccessPanel({
       if (blockGrants.some((grant) => grant.projectMembershipId === membershipId)) continue
       const created = await permitApplication.createProjectGrant({
         membershipId,
-        kind: "block",
+        kind: EProjectGrantKind.block,
         requirementBlockId,
       })
       if (!created) {

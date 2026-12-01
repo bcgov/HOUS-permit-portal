@@ -792,6 +792,11 @@ export enum EProjectContactDesignation {
   alternate = "alternate",
 }
 
+export enum EProjectGrantKind {
+  block = "block",
+  application = "application",
+}
+
 export enum EProjectMembershipStatus {
   active = "active",
   pending = "pending",

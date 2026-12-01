@@ -28,6 +28,7 @@ import {
   EPermitApplicationStatus,
   EProjectAccess,
   EProjectContactDesignation,
+  EProjectGrantKind,
   EProjectMeetingStatus,
   EProjectMembershipStatus,
   EProjectState,
@@ -711,7 +712,7 @@ export interface IProjectPerson {
 
 export interface IProjectGrant {
   id: string
-  kind: "block" | "application" | "invite"
+  kind: EProjectGrantKind
   projectMembershipId: string
   permitApplicationId: string | null
   requirementBlockId: string | null

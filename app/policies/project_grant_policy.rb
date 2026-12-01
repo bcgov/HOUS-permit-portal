@@ -1,6 +1,5 @@
 class ProjectGrantPolicy < ApplicationPolicy
   # Full and Expanded assign block and application grants on this project.
-  # Only Full assigns an invite grant, and only onto an Expanded member.
   def create?
     return false if own_membership?
 
@@ -22,8 +21,6 @@ class ProjectGrantPolicy < ApplicationPolicy
       actor.assign_block?
     elsif record.application?
       actor.assign_application?
-    elsif record.invite?
-      actor.assign_invite?
     else
       false
     end

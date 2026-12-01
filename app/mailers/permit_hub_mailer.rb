@@ -125,7 +125,6 @@ class PermitHubMailer < ApplicationMailer
     @user = project_grant.project_membership&.user
     @requirement_block_name = requirement_block_name(project_grant)
 
-    return unless project_grant.block? || project_grant.application?
     return if @user.blank?
 
     subject_key =

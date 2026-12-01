@@ -319,7 +319,7 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
       expect(membership.reload.access).to eq("limited")
     end
 
-    it "creates and removes an invite grant for an Expanded member" do
+    it "sets and clears allow_invite for an Expanded member" do
       expanded =
         create(
           :project_membership,
@@ -339,7 +339,7 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
             as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(expanded.project_grants.invite.count).to eq(1)
+      expect(expanded.reload.allow_invite).to be(true)
       expect(json_response["data"]["allow_invite"]).to be(true)
 
       patch "/api/permit_projects/#{project.id}/memberships/#{expanded.id}",
@@ -352,19 +352,19 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
             as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(expanded.project_grants.invite.count).to eq(0)
+      expect(expanded.reload.allow_invite).to be(false)
       expect(json_response["data"]["allow_invite"]).to be(false)
     end
 
-    it "keeps the invite grant when access changes away from Expanded" do
+    it "keeps allow_invite when access changes away from Expanded" do
       expanded =
         create(
           :project_membership,
           permit_project: project,
           user: create(:user, :submitter),
-          access: :expanded
+          access: :expanded,
+          allow_invite: true
         )
-      create(:project_grant, :invite, project_membership: expanded)
       sign_in owner
 
       patch "/api/permit_projects/#{project.id}/memberships/#{expanded.id}",
@@ -378,10 +378,10 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(expanded.reload.access).to eq("limited")
-      expect(expanded.project_grants.invite.count).to eq(1)
+      expect(expanded.allow_invite).to be(true)
     end
 
-    it "denies an Expanded member from changing the invite grant" do
+    it "denies an Expanded member from changing allow_invite" do
       expanded_user = create(:user, :submitter)
       expanded =
         create(
@@ -402,7 +402,7 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
             as: :json
 
       expect(response).to have_http_status(:forbidden)
-      expect(expanded.project_grants.invite.count).to eq(0)
+      expect(expanded.reload.allow_invite).to be(false)
     end
 
     it "does not change role tags when the same update changes access and the member cannot change standing" do
@@ -767,7 +767,7 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
       expect(creator_membership.reload.contact_designation).to eq("primary")
 
       pending = ProjectMembership.find(json_response["data"]["id"])
-      expect(pending.project_grants.invite).to be_empty
+      expect(pending.allow_invite).to be(false)
       expect(json_response["data"]["allow_invite"]).to be(false)
       raw_token = enqueued_invitation_raw_token
       expect(pending.invitation_token).to eq(
@@ -918,7 +918,7 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
       expect(ProjectMembership.exists?(declinable.id)).to be(false)
     end
 
-    it "creates an invite grant when an Expanded invitation allows inviting" do
+    it "sets allow_invite when an Expanded invitation allows inviting" do
       sign_in owner
 
       post "/api/permit_projects/#{project.id}/memberships",
@@ -937,20 +937,19 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
       expect(response).to have_http_status(:created)
       pending = ProjectMembership.find(json_response["data"]["id"])
       expect(pending.access).to eq("expanded")
-      expect(pending.project_grants.invite.count).to eq(1)
+      expect(pending.allow_invite).to be(true)
       expect(json_response["data"]["allow_invite"]).to be(true)
     end
 
-    it "lets an Expanded inviter pass an invite grant to a new Expanded member" do
+    it "lets an Expanded inviter pass allow_invite to a new Expanded member" do
       inviter = create(:user, :submitter)
-      inviter_membership =
-        create(
-          :project_membership,
-          permit_project: project,
-          user: inviter,
-          access: :expanded
-        )
-      create(:project_grant, :invite, project_membership: inviter_membership)
+      create(
+        :project_membership,
+        permit_project: project,
+        user: inviter,
+        access: :expanded,
+        allow_invite: true
+      )
       sign_in inviter
 
       post "/api/permit_projects/#{project.id}/memberships",
@@ -968,7 +967,7 @@ RSpec.describe "Api::PermitProjects::Memberships", type: :request do
 
       expect(response).to have_http_status(:created)
       pending = ProjectMembership.find(json_response["data"]["id"])
-      expect(pending.project_grants.invite.count).to eq(1)
+      expect(pending.allow_invite).to be(true)
     end
 
     it "denies Expanded and Limited from inviting with an access level" do

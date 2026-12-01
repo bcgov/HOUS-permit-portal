@@ -123,20 +123,6 @@ RSpec.describe ProjectGrant, type: :model do
     expect(grant).not_to be_valid
   end
 
-  it "stores an invite grant on a pending Expanded invitation" do
-    pending =
-      create(
-        :project_membership,
-        :pending_invitation,
-        permit_project: project,
-        access: :expanded
-      )
-
-    grant = described_class.create!(project_membership: pending, kind: :invite)
-
-    expect(grant).to be_persisted
-  end
-
   it "rejects an application from another project" do
     other = create(:permit_application)
 
@@ -148,26 +134,6 @@ RSpec.describe ProjectGrant, type: :model do
       )
 
     expect(grant).not_to be_valid
-  end
-
-  it "stores an invite grant only on an Expanded member, with no application" do
-    expanded =
-      create(
-        :project_membership,
-        permit_project: project,
-        user: create(:user, :submitter),
-        access: :expanded
-      )
-    invite =
-      described_class.create!(project_membership: expanded, kind: :invite)
-
-    expect(invite.permit_application).to be_nil
-    expect(invite.requirement_block_id).to be_nil
-
-    on_standard =
-      described_class.new(project_membership: membership, kind: :invite)
-
-    expect(on_standard).not_to be_valid
   end
 
   it "rejects a block grant or an application grant on a member who is not Limited" do
@@ -203,12 +169,9 @@ RSpec.describe ProjectGrant, type: :model do
         kind: :application
       )
     ).not_to be_valid
-    expect(
-      described_class.new(project_membership: owner_membership, kind: :invite)
-    ).not_to be_valid
   end
 
-  it "keeps grants when access changes and authorizes only a matching level" do
+  it "keeps grants when access changes and authorizes only while Limited" do
     user = membership.user
     block_grant =
       create(
@@ -225,25 +188,30 @@ RSpec.describe ProjectGrant, type: :model do
         permit_application: application
       )
 
-    membership.update!(access: :expanded)
+    membership.update!(allow_invite: true)
+    expect(membership.allow_invite).to be false
+
+    membership.update!(access: :expanded, allow_invite: true)
+    expect(membership.allow_invite).to be true
     expect(ProjectGrant.exists?(block_grant.id)).to be true
     expect(ProjectGrant.exists?(application_grant.id)).to be true
     expect(application.block_granted_to?(user)).to be false
     expect(application.application_granted_to?(user)).to be false
-
-    invite = create(:project_grant, :invite, project_membership: membership)
-    access = ProjectAccess.new(user, project.sandbox, project)
-    expect(access.invite_people?).to be true
+    expect(
+      ProjectAccess.new(user, project.sandbox, project).invite_people?
+    ).to be true
 
     membership.update!(access: :limited)
-    access = ProjectAccess.new(user, project.sandbox, project)
-    expect(ProjectGrant.exists?(invite.id)).to be true
-    expect(access.invite_people?).to be false
+    expect(membership.reload.allow_invite).to be true
+    expect(
+      ProjectAccess.new(user, project.sandbox, project).invite_people?
+    ).to be false
     expect(application.block_granted_to?(user)).to be true
     expect(application.application_granted_to?(user)).to be true
 
     membership.update!(access: :full)
-    expect(ProjectGrant.where(project_membership: membership).count).to eq(3)
+    expect(membership.reload.allow_invite).to be true
+    expect(ProjectGrant.where(project_membership: membership).count).to eq(2)
     expect(application.application_granted_to?(user)).to be false
     expect(application.block_granted_to?(user)).to be false
   end

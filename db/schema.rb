@@ -10,10 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_23_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_23_120000) do
   # These are extensions that must be enabled in order to support this database
+  enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
-  enable_extension "plpgsql"
 
   create_table "allowlisted_jwts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "jti", null: false
@@ -829,7 +829,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_23_120000) do
   create_table "project_grants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "project_membership_id", null: false
     t.integer "kind", null: false
-    t.uuid "permit_application_id"
+    t.uuid "permit_application_id", null: false
     t.string "requirement_block_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -837,7 +837,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_23_120000) do
     t.index ["project_membership_id", "permit_application_id", "requirement_block_id"], name: "index_project_grants_one_block", unique: true, where: "(kind = 0)"
     t.index ["project_membership_id", "permit_application_id"], name: "index_project_grants_one_application", unique: true, where: "(kind = 1)"
     t.index ["project_membership_id"], name: "index_project_grants_on_project_membership_id"
-    t.index ["project_membership_id"], name: "index_project_grants_one_invite", unique: true, where: "(kind = 2)"
   end
 
   create_table "project_meetings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -880,6 +879,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_23_120000) do
     t.uuid "permit_project_id", null: false
     t.integer "access", default: 0, null: false
     t.integer "contact_designation", default: 0, null: false
+    t.boolean "allow_invite", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "invited_email"

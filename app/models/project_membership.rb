@@ -12,6 +12,7 @@ class ProjectMembership < ApplicationRecord
             invitation_sent_at
             access
             contact_designation
+            allow_invite
             invited_first_name
             invited_last_name
           ],
@@ -43,6 +44,7 @@ class ProjectMembership < ApplicationRecord
 
   before_validation :normalize_invited_fields
   before_validation :normalize_project_contact_fields
+  before_validation :clear_new_allow_invite_unless_expanded
 
   validates :user_id, uniqueness: { scope: :permit_project_id }, allow_nil: true
   validates :invited_first_name,
@@ -129,6 +131,15 @@ class ProjectMembership < ApplicationRecord
   end
 
   private
+
+  # Turning the flag on requires Expanded. A demotion that does not send the
+  # key leaves a stored true, so promoting back to Expanded restores it.
+  def clear_new_allow_invite_unless_expanded
+    return unless will_save_change_to_allow_invite? && allow_invite
+    return if expanded?
+
+    self.allow_invite = false
+  end
 
   def normalize_invited_fields
     self.invited_email = invited_email&.strip&.downcase

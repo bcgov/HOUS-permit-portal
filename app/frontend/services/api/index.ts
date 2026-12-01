@@ -70,6 +70,7 @@ import {
   EProjectAccess,
   EProjectAuditSortFields,
   EProjectContactDesignation,
+  EProjectGrantKind,
   EProjectMeetingSortFields,
   EQuestionBankSortFields,
   EReleaseNoteSortFields,
@@ -923,7 +924,7 @@ export class Api {
 
   async createProjectGrant(
     permitApplicationId: string,
-    grant: { membershipId: string; kind: "block" | "application"; requirementBlockId?: string | null }
+    grant: { membershipId: string; kind: EProjectGrantKind; requirementBlockId?: string | null }
   ) {
     return this.client.post<IApiResponse<IProjectGrant, {}>>(
       `/permit_applications/${permitApplicationId}/project_grants`,

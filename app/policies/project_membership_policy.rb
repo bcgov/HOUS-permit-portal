@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ProjectMembershipPolicy < ApplicationPolicy
-  # Invite and choose access. Expanded with an invite grant cannot offer Full,
+  # Invite and choose access. Expanded with allow_invite cannot offer Full,
   # and cannot re-send or cancel a Full invite.
   def create?
     may_send_invite?(record)

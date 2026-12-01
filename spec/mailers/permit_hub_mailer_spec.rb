@@ -174,22 +174,6 @@ RSpec.describe PermitHubMailer, type: :mailer do
     )
   end
 
-  it "notify_project_grant skips an invite grant" do
-    grant =
-      instance_double(
-        "ProjectGrant",
-        block?: false,
-        application?: false,
-        permit_application: nil,
-        project_membership:
-          instance_double("ProjectMembership", user: confirmed_user)
-      )
-
-    mailer.notify_project_grant(grant)
-
-    expect(mailer).not_to have_received(:send_mail)
-  end
-
   it "notify_block_status_ready returns when user preference disabled" do
     permit_block_status =
       instance_double("PermitBlockStatus", block_exists?: true)

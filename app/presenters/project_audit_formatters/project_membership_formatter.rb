@@ -84,6 +84,7 @@ module ProjectAuditFormatters
           "contact_designation"
         )
       end
+      parts << allow_invite_change if changes.key?("allow_invite")
       parts << role_change if changes.key?("role_tags")
       return parts.join(". ") if parts.any?
 
@@ -117,6 +118,18 @@ module ProjectAuditFormatters
         from: from_label,
         to: to_label
       )
+    end
+
+    def allow_invite_change
+      _from, to = Array(changes["allow_invite"])
+      key =
+        if to
+          "project_audit.actions.gave_invite_grant"
+        else
+          "project_audit.actions.removed_invite_grant"
+        end
+
+      I18n.t(key, user: user_display, person: person_name)
     end
 
     def role_change

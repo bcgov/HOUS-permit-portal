@@ -13,12 +13,5 @@ FactoryBot.define do
       kind { :application }
       requirement_block_id { nil }
     end
-
-    trait :invite do
-      kind { :invite }
-      permit_application { nil }
-      requirement_block_id { nil }
-      project_membership { association :project_membership, access: :expanded }
-    end
   end
 end

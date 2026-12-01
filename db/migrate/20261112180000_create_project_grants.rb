@@ -7,9 +7,12 @@ class CreateProjectGrants < ActiveRecord::Migration[7.2]
                    null: false,
                    foreign_key: true,
                    type: :uuid
-      # kind: block=0, application=1, invite=2
+      # kind: block=0, application=1
       t.integer :kind, null: false
-      t.references :permit_application, foreign_key: true, type: :uuid
+      t.references :permit_application,
+                   null: false,
+                   foreign_key: true,
+                   type: :uuid
       t.string :requirement_block_id
       t.timestamps
     end
@@ -28,10 +31,5 @@ class CreateProjectGrants < ActiveRecord::Migration[7.2]
               unique: true,
               where: "kind = 1",
               name: "index_project_grants_one_application"
-    add_index :project_grants,
-              :project_membership_id,
-              unique: true,
-              where: "kind = 2",
-              name: "index_project_grants_one_invite"
   end
 end

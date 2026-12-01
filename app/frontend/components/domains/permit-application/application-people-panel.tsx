@@ -7,7 +7,7 @@ import { IPermitApplication } from "../../../models/permit-application"
 import { IProjectMembership } from "../../../models/project-membership"
 import { useMst } from "../../../setup/root"
 import { stickyBelowNavBar } from "../../../styles/nav-bar-offset"
-import { EProjectAccess, EProjectContactDesignation } from "../../../types/enums"
+import { EProjectAccess, EProjectContactDesignation, EProjectGrantKind } from "../../../types/enums"
 import { IFormJson, IOption } from "../../../types/types"
 import { SharedSpinner } from "../../shared/base/shared-spinner"
 import { ConfirmationModal } from "../../shared/modals/confirmation-modal"
@@ -139,9 +139,10 @@ export const ApplicationPeoplePanel = observer(function ApplicationPeoplePanel({
 
   const accessSummary = (person: IProjectMembership) => {
     const mine = grantsFor(person.id)
-    if (mine.some((grant) => grant.kind === "application")) return t("permitApplication.people.entireApplication")
+    if (mine.some((grant) => grant.kind === EProjectGrantKind.application))
+      return t("permitApplication.people.entireApplication")
     const names = mine
-      .filter((grant) => grant.kind === "block")
+      .filter((grant) => grant.kind === EProjectGrantKind.block)
       .map((grant) => blockName(grant.requirementBlockId))
       .filter((name): name is string => Boolean(name))
     if (names.length === 0) return t("permitApplication.people.noBlocks")
@@ -160,10 +161,10 @@ export const ApplicationPeoplePanel = observer(function ApplicationPeoplePanel({
     const mine = grantsFor(person.id)
     setAdding(false)
     setSelectedPerson(person)
-    setAccessMode(mine.some((grant) => grant.kind === "application") ? "application" : "blocks")
+    setAccessMode(mine.some((grant) => grant.kind === EProjectGrantKind.application) ? "application" : "blocks")
     setBlockIds(
       mine
-        .filter((grant) => grant.kind === "block" && grant.requirementBlockId)
+        .filter((grant) => grant.kind === EProjectGrantKind.block && grant.requirementBlockId)
         .map((grant) => grant.requirementBlockId as string)
     )
     setView("access")
@@ -181,15 +182,15 @@ export const ApplicationPeoplePanel = observer(function ApplicationPeoplePanel({
     if (!selectedPerson) return
     setSaving(true)
     const mine = grantsFor(selectedPerson.id)
-    const applicationGrant = mine.find((grant) => grant.kind === "application")
-    const blockGrants = mine.filter((grant) => grant.kind === "block")
+    const applicationGrant = mine.find((grant) => grant.kind === EProjectGrantKind.application)
+    const blockGrants = mine.filter((grant) => grant.kind === EProjectGrantKind.block)
     let ok = true
 
     if (accessMode === "application") {
       if (!applicationGrant) {
         ok = await permitApplication.createProjectGrant({
           membershipId: selectedPerson.id,
-          kind: "application",
+          kind: EProjectGrantKind.application,
         })
       }
       if (ok) {
@@ -211,7 +212,7 @@ export const ApplicationPeoplePanel = observer(function ApplicationPeoplePanel({
           if (blockGrants.some((grant) => grant.requirementBlockId === blockId)) continue
           const created = await permitApplication.createProjectGrant({
             membershipId: selectedPerson.id,
-            kind: "block",
+            kind: EProjectGrantKind.block,
             requirementBlockId: blockId,
           })
           if (!created) {

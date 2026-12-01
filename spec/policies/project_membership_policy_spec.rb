@@ -126,16 +126,15 @@ RSpec.describe ProjectMembershipPolicy, type: :policy do
     end
   end
 
-  it "lets Expanded with an invite grant invite below Full, and not touch a Full invite" do
+  it "lets Expanded with allow_invite invite below Full, and not touch a Full invite" do
     expanded = create(:user, :submitter)
-    expanded_membership =
-      create(
-        :project_membership,
-        permit_project: project,
-        user: expanded,
-        access: :expanded
-      )
-    create(:project_grant, :invite, project_membership: expanded_membership)
+    create(
+      :project_membership,
+      permit_project: project,
+      user: expanded,
+      access: :expanded,
+      allow_invite: true
+    )
     standard_invite =
       project.project_memberships.new(
         access: :limited,
