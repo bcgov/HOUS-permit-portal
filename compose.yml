@@ -2,7 +2,7 @@
 name: hous-permit-portal-local
 services:
   gotenberg:
-    image: gotenberg/gotenberg:8.38.1
+    image: gotenberg/gotenberg:9.10.2
     ports:
       - "127.0.0.1:${GOTENBERG_HOST_PORT:-13000}:3000"
     command:
