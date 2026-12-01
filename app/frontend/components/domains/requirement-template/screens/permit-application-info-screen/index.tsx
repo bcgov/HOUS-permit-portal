@@ -50,6 +50,7 @@ export const PermitApplicationInfoScreen = observer(function PermitApplicationIn
   const [searchParams, setSearchParams] = useSearchParams()
   const { jurisdictionStore, requirementTemplateStore } = useMst()
   const jurisdictionIdParam = lockedJurisdiction?.id ?? searchParams.get("jurisdictionId")
+  const addressParam = searchParams.get("address")?.trim() || ""
 
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -137,13 +138,14 @@ export const PermitApplicationInfoScreen = observer(function PermitApplicationIn
     }
   }, [requirementTemplateId, jurisdiction?.id])
 
-  const handleJurisdictionChange = (next: IJurisdiction | null) => {
+  const handleJurisdictionChange = (next: IJurisdiction | null, address?: string) => {
     setSelectedJurisdiction(next)
     setSearchParams(
       (current) => {
         const params = new URLSearchParams(current)
         if (next?.id) params.set("jurisdictionId", next.id)
         else params.delete("jurisdictionId")
+        if (next?.id && address && current.get("address")) params.set("address", address)
         return params
       },
       { replace: true }
@@ -217,6 +219,7 @@ export const PermitApplicationInfoScreen = observer(function PermitApplicationIn
         <FindLocalRequirements
           jurisdiction={jurisdiction}
           hasLocalContext={!isTipTapEmpty(localContextHtml)}
+          initialAddress={addressParam}
           onJurisdictionChange={handleJurisdictionChange}
         />
       )}
@@ -353,7 +356,7 @@ export const PermitApplicationInfoScreen = observer(function PermitApplicationIn
                       )}
                     </Box>
                     <Link
-                      href={permitApplicationInfoPath(permit.id, jurisdiction?.id)}
+                      href={permitApplicationInfoPath(permit.id, jurisdiction?.id, addressParam)}
                       isExternal
                       color="text.link"
                       display="inline-flex"

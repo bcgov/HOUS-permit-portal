@@ -11,12 +11,14 @@ import { LOCAL_COMMUNITY_SECTION_ID } from "./from-your-local-jurisdiction"
 interface IFindLocalRequirementsProps {
   jurisdiction: IJurisdiction | null
   hasLocalContext: boolean
-  onJurisdictionChange: (jurisdiction: IJurisdiction | null) => void
+  initialAddress?: string | null
+  onJurisdictionChange: (jurisdiction: IJurisdiction | null, address?: string) => void
 }
 
 export const FindLocalRequirements = observer(function FindLocalRequirements({
   jurisdiction,
   hasLocalContext,
+  initialAddress,
   onJurisdictionChange,
 }: IFindLocalRequirementsProps) {
   const { t } = useTranslation()
@@ -42,8 +44,9 @@ export const FindLocalRequirements = observer(function FindLocalRequirements({
         <Text mb={4}>{t("requirementTemplate.explainer.publicPage.whereAreYouBuildingBody")}</Text>
 
         <StepCodeAddressSearch
-          onJurisdictionFound={(found) => {
-            onJurisdictionChange(found)
+          initialAddress={initialAddress}
+          onJurisdictionFound={(found, address) => {
+            onJurisdictionChange(found, address)
             if (found) setShowError(false)
           }}
           setShowError={setShowError}

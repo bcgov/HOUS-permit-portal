@@ -296,7 +296,11 @@ export const EditPermitApplicationScreen = observer(({}: IEditPermitApplicationS
   const requirementTemplateId = currentPermitApplication.templateVersion?.requirementTemplateId
   const explainerPath =
     currentPermitApplication.explainerPublished && requirementTemplateId
-      ? permitApplicationInfoPath(requirementTemplateId, currentPermitApplication.jurisdiction?.id)
+      ? permitApplicationInfoPath(
+          requirementTemplateId,
+          currentPermitApplication.jurisdiction?.id,
+          currentPermitApplication.fullAddress
+        )
       : null
 
   const doesUserHaveSubmissionPermission =

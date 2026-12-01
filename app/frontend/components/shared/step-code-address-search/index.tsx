@@ -1,6 +1,6 @@
 import { Box, FormControl, FormLabel, InputGroup, useBreakpointValue, VStack } from "@chakra-ui/react"
 import { observer } from "mobx-react-lite"
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Controller, FormProvider, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
@@ -15,19 +15,23 @@ interface IStepCodeAddressSearchForm {
 }
 
 interface IStepCodeAddressSearchProps {
+  initialAddress?: string | null
   onJurisdictionFound?: (jurisdiction: IJurisdiction | null, address?: string) => void
   setShowError: (show: boolean) => void
   showError: boolean
 }
 
 const StepCodeAddressSearch = observer(
-  ({ onJurisdictionFound, setShowError, showError }: IStepCodeAddressSearchProps) => {
+  ({ initialAddress, onJurisdictionFound, setShowError, showError }: IStepCodeAddressSearchProps) => {
     const { t } = useTranslation()
     const navigate = useNavigate()
+    const trimmedInitialAddress = initialAddress?.trim() || ""
+    const displayAddress = trimmedInitialAddress ? { label: trimmedInitialAddress, value: trimmedInitialAddress } : null
     const [selectedSite, setSelectedSite] = useState<number | null>(null)
-    const [selectedOption, setSelectedOption] = useState<IOption | null>(null)
+    const [selectedOption, setSelectedOption] = useState<IOption | null>(displayAddress)
     const [searchKey, setSearchKey] = useState(0)
     const [manualJurisdiction, setManualJurisdiction] = useState<IJurisdiction | null>(null)
+    const didResolveInitialAddress = useRef(false)
     const isMobile = useBreakpointValue({ base: true, md: false })
     const isHomePage = location.pathname === "/about"
     const { geocoderStore, jurisdictionStore } = useMst()
@@ -35,10 +39,30 @@ const StepCodeAddressSearch = observer(
 
     const methods = useForm<IStepCodeAddressSearchForm>({
       defaultValues: {
-        address: null,
+        address: displayAddress,
       },
     })
-    const { control } = methods
+    const { control, setValue } = methods
+
+    useEffect(() => {
+      if (!trimmedInitialAddress || didResolveInitialAddress.current) return
+      let cancelled = false
+      ;(async () => {
+        const options = await geocoderStore.fetchSiteOptions(trimmedInitialAddress)
+        if (cancelled) return
+        didResolveInitialAddress.current = true
+        const match = matchingSiteOption(trimmedInitialAddress, options)
+        // ponytail: projects store the address string, not a geocoder site id. Show that string
+        // until a returned option has the same address and a real site id.
+        const option = match ?? { label: trimmedInitialAddress, value: trimmedInitialAddress }
+        setSelectedOption(option)
+        if (match?.value) setSelectedSite(match.value as number)
+        setValue("address", option)
+      })()
+      return () => {
+        cancelled = true
+      }
+    }, [geocoderStore, setValue, trimmedInitialAddress])
 
     const goToStepCodeRequirements = (jurisdiction: IJurisdiction, address: string) => {
       navigate(`/jurisdictions/${jurisdiction.slug}/step-code-requirements?address=${encodeURIComponent(address)}`)
@@ -130,5 +154,24 @@ const StepCodeAddressSearch = observer(
     )
   }
 )
+
+function matchingSiteOption(address: string, options: unknown): IOption | null {
+  if (!Array.isArray(options)) return null
+  const target = normalizeAddress(address)
+  return (
+    options.find((option: IOption) => {
+      const label = option?.label?.trim()
+      const value = option?.value
+      return Boolean(label && value && value !== address && normalizeAddress(label) === target)
+    }) ?? null
+  )
+}
+
+function normalizeAddress(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+}
 
 export default StepCodeAddressSearch

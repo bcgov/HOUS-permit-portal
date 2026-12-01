@@ -271,7 +271,8 @@ export const AddPermitApplicationToProjectScreen = observer(() => {
                                 <Link
                                   href={permitApplicationInfoPath(
                                     tv.requirementTemplateId,
-                                    currentPermitProject?.jurisdiction?.id
+                                    currentPermitProject?.jurisdiction?.id,
+                                    currentPermitProject?.fullAddress
                                   )}
                                   isExternal
                                   onClick={(event) => event.stopPropagation()}
