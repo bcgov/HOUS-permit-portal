@@ -28,7 +28,12 @@ import { Navigate, useMatch, useNavigate, useSearchParams } from "react-router-d
 import { useSearch } from "../../../hooks/use-search"
 import { IPermitProject } from "../../../models/permit-project"
 import { useMst } from "../../../setup/root"
-import { EProjectAccess, EProjectContactDesignation, EProjectMembershipStatus } from "../../../types/enums"
+import {
+  EProjectAccess,
+  EProjectContactDesignation,
+  EProjectMembershipSortFields,
+  EProjectMembershipStatus,
+} from "../../../types/enums"
 import { IProjectMembership } from "../../../types/types"
 import { Paginator } from "../../shared/base/inputs/paginator"
 import { PerPageSelect } from "../../shared/base/inputs/per-page-select"
@@ -41,6 +46,7 @@ import { SearchGridItem } from "../../shared/grid/search-grid-item"
 import { SearchGridRow } from "../../shared/grid/search-grid-row"
 import { RouterLinkButton } from "../../shared/navigation/router-link-button"
 import { ProjectAccessTag } from "../../shared/permit-projects/project-access-tag"
+import { SortIcon } from "../../shared/sort-icon"
 import { AddProjectPersonForm } from "./add-project-person-form"
 import { PersonDetailsPanel } from "./person-details-panel"
 
@@ -76,6 +82,8 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
     setRoleFilter,
     roleTags,
     search,
+    sort,
+    toggleSort,
     resetFilters,
     currentPage,
     totalPages,
@@ -317,9 +325,21 @@ const PeopleList = observer(({ permitProject, readOnly = false }: IProps) => {
             emptyIcon={<Users size={18} />}
           >
             <Box display="contents" role="row">
-              {(["name", "role", "access", "status"] as const).map((column) => (
-                <GridHeader key={column}>
-                  <Text px={4}>{t(`permitProject.people.columns.${column}`)}</Text>
+              {Object.values(EProjectMembershipSortFields).map((field) => (
+                <GridHeader key={field}>
+                  <Flex
+                    w="full"
+                    as="button"
+                    justifyContent="space-between"
+                    cursor="pointer"
+                    onClick={() => toggleSort(field)}
+                    px={4}
+                  >
+                    <Text textAlign="left" flex="1" minW={0}>
+                      {t(`permitProject.people.columns.${field}`)}
+                    </Text>
+                    <SortIcon<EProjectMembershipSortFields> field={field} currentSort={sort} />
+                  </Flex>
                 </GridHeader>
               ))}
               {!readOnly && <GridHeader role="columnheader" />}

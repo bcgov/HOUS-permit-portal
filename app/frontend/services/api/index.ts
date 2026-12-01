@@ -72,6 +72,7 @@ import {
   EProjectContactDesignation,
   EProjectGrantKind,
   EProjectMeetingSortFields,
+  EProjectMembershipSortFields,
   EQuestionBankSortFields,
   EReleaseNoteSortFields,
   ERequirementLibrarySortFields,
@@ -499,7 +500,7 @@ export class Api {
 
   async fetchPermitProjectMemberships(
     permitProjectId: string,
-    params?: TSearchParams<never, { access?: EProjectAccess[]; roleTags?: string[] }>
+    params?: TSearchParams<EProjectMembershipSortFields, { access?: EProjectAccess[]; roleTags?: string[] }>
   ) {
     return this.client.post<IProjectMembershipsResponse>(
       `/permit_projects/${permitProjectId}/memberships/search`,

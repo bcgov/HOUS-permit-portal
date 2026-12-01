@@ -243,6 +243,13 @@ export enum EProjectPermitApplicationSortFields {
   status = "status",
 }
 
+export enum EProjectMembershipSortFields {
+  name = "name",
+  role = "role",
+  access = "access",
+  status = "status",
+}
+
 export enum EPermitApplicationSubmitterSortFields {
   number = "number",
   tags = "tags",

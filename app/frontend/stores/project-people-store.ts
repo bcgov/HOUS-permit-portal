@@ -2,7 +2,7 @@ import { cast, flow, Instance, types } from "mobx-state-tree"
 import { createSearchModel } from "../lib/create-search-model"
 import { withEnvironment } from "../lib/with-environment"
 import { withRootStore } from "../lib/with-root-store"
-import { EProjectAccess, EProjectContactDesignation } from "../types/enums"
+import { EProjectAccess, EProjectContactDesignation, EProjectMembershipSortFields } from "../types/enums"
 import { IAcceptedProjectInvitation, IProjectInvitation, IProjectMembership, TSearchParams } from "../types/types"
 import { setQueryParam } from "../utils/utility-functions"
 
@@ -25,7 +25,7 @@ export const ProjectPeopleStoreModel = types
       primaryContactName: types.maybeNull(types.string),
       alternateContactNames: types.optional(types.array(types.string), []),
     }),
-    createSearchModel<never>("searchProjectPeople", "setProjectPeopleFilters")
+    createSearchModel<EProjectMembershipSortFields>("searchProjectPeople", "setProjectPeopleFilters")
   )
   .extend(withEnvironment())
   .extend(withRootStore())
@@ -59,15 +59,16 @@ export const ProjectPeopleStoreModel = types
         self.currentUserMembership = null
       }
 
-      const searchParams = {
+      const searchParams: TSearchParams<EProjectMembershipSortFields, IProjectPeopleFilters> = {
         query: self.query,
+        sort: self.sort,
         page: opts?.page ?? self.currentPage,
         perPage: opts?.countPerPage ?? self.countPerPage,
         filters: {
           access: self.accessFilter.slice(),
           roleTags: self.roleFilter.slice(),
         },
-      } as TSearchParams<never, IProjectPeopleFilters>
+      }
 
       const response = yield self.environment.api.fetchPermitProjectMemberships(permitProjectId, searchParams)
       if (response.ok) {

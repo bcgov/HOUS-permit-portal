@@ -110,8 +110,15 @@ class ProjectMembership < ApplicationRecord
       name: display_name,
       permit_project_id: permit_project_id,
       access: access,
+      # Enum integer so the column sorts limited, expanded, full.
+      access_sort: self.class.accesses[access],
       role_tags: role_list.to_a,
-      created_at: created_at
+      role_sort: role_list.to_a.join(", "),
+      created_at: created_at,
+      active: active?,
+      # Epoch seconds. 0 when there is no invite, so status sort can tell
+      # pending from expired without a stored status string.
+      invitation_sent_at_seconds: invitation_sent_at&.to_i || 0
     }
   end
 
