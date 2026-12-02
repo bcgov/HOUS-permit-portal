@@ -218,7 +218,6 @@ export const PermitApplicationInfoScreen = observer(function PermitApplicationIn
       {!editLocalContext && (
         <FindLocalRequirements
           jurisdiction={jurisdiction}
-          hasLocalContext={!isTipTapEmpty(localContextHtml)}
           initialAddress={addressParam}
           onJurisdictionChange={handleJurisdictionChange}
         />

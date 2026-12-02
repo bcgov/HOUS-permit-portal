@@ -1,4 +1,4 @@
-import { Box, Container, Divider, Heading, HStack, Link, Text, VStack } from "@chakra-ui/react"
+import { Box, Container, Divider, Heading, HStack, Text, VStack } from "@chakra-ui/react"
 import { Files, Info } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React, { useEffect, useState } from "react"
@@ -8,18 +8,15 @@ import { IJurisdiction } from "../../../models/jurisdiction"
 import { useMst } from "../../../setup/root"
 import { RouterLink } from "../../shared/navigation/router-link"
 import StepCodeAddressSearch from "../../shared/step-code-address-search"
-import { LOCAL_COMMUNITY_SECTION_ID } from "./from-your-local-jurisdiction"
 
 interface IFindLocalRequirementsProps {
   jurisdiction: IJurisdiction | null
-  hasLocalContext: boolean
   initialAddress?: string | null
   onJurisdictionChange: (jurisdiction: IJurisdiction | null, address?: string) => void
 }
 
 export const FindLocalRequirements = observer(function FindLocalRequirements({
   jurisdiction,
-  hasLocalContext,
   initialAddress,
   onJurisdictionChange,
 }: IFindLocalRequirementsProps) {
@@ -70,16 +67,8 @@ export const FindLocalRequirements = observer(function FindLocalRequirements({
             <Heading as="h3" size="lg">
               {jurisdiction.name}
             </Heading>
-            {hasLocalContext && (
-              <Link
-                href={`#${LOCAL_COMMUNITY_SECTION_ID}`}
-                onClick={(event) => {
-                  const section = document.getElementById(LOCAL_COMMUNITY_SECTION_ID)
-                  if (!section) return
-                  event.preventDefault()
-                  section.scrollIntoView({ behavior: "smooth", block: "start" })
-                }}
-              >
+            {jurisdiction.showAboutPage && jurisdiction.slug && (
+              <RouterLink to={`/jurisdictions/${jurisdiction.slug}`}>
                 <HStack spacing={4}>
                   <Info size={24} color="var(--chakra-colors-semantic-info)" />
                   <Text as="span" textDecoration="underline" fontSize="lg">
@@ -88,12 +77,12 @@ export const FindLocalRequirements = observer(function FindLocalRequirements({
                     )}
                   </Text>
                 </HStack>
-              </Link>
+              </RouterLink>
             )}
             {jurisdiction.inboxEnabled ? (
               canStartApplication && (
                 <>
-                  {hasLocalContext && <Divider />}
+                  {jurisdiction.showAboutPage && <Divider />}
                   <RouterLink to="/projects/new" state={{ backTo: `${location.pathname}${location.search}` }}>
                     <HStack spacing={4}>
                       <Files size={24} color="var(--chakra-colors-semantic-files)" />
@@ -106,7 +95,7 @@ export const FindLocalRequirements = observer(function FindLocalRequirements({
               )
             ) : (
               <>
-                {hasLocalContext && <Divider />}
+                {jurisdiction.showAboutPage && <Divider />}
                 <HStack spacing={4}>
                   <Files size={24} color="var(--chakra-colors-semantic-info)" />
                   <Text as="span" fontSize="lg" ml={2}>
