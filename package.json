@@ -120,7 +120,7 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.10"
     },
-    "glob": "14.0.4"
+    "glob": "14.0.7"
   },
   "scripts": {
     "dev": "bin/vite dev",
