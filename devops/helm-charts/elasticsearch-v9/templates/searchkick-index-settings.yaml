@@ -1,0 +1,45 @@
+{{- if ne .Values.searchkickIndexReplicas nil }}
+{{- $es := .Subcharts.elasticsearch }}
+{{- $patterns := list }}
+{{- range .Values.searchkickIndexNames }}
+{{- $patterns = append $patterns (printf "%s_production_*" .) }}
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-searchkick-settings
+  namespace: {{ include "elasticsearch.namespace" $es }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  activeDeadlineSeconds: 300
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: index-settings
+          image: {{ include "elasticsearch.image" $es | quote }}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          env:
+            - name: ES_URL
+              value: "http://{{ include "elasticsearch.fullname" $es }}:{{ $es.Values.service.port }}"
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              put_settings() {
+                curl --fail-with-body --silent --show-error --connect-timeout 5 --max-time 60 \
+                  -X PUT -H 'Content-Type: application/json' --data "$2" "$ES_URL/$1"
+              }
+
+              # Searchkick creates timestamped indexes on every full reindex.
+              put_settings '_index_template/permit-portal-searchkick' \
+                '{"index_patterns":{{ $patterns | toJson }},"template":{"settings":{"number_of_replicas":{{ .Values.searchkickIndexReplicas }}}}}'
+              # A fresh install has no matching indexes yet.
+              put_settings '{{ join "," $patterns }}/_settings?allow_no_indices=true' \
+                '{"index.number_of_replicas":{{ .Values.searchkickIndexReplicas }}}'
+{{- end }}

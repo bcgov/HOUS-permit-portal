@@ -248,7 +248,7 @@ class Api::PermitProjectsController < Api::ApplicationController
     authorize @permit_project
     perform_permit_application_search
     # Results are already authorized by the policy_scope in the search concern
-    authorized_results = @permit_application_search.results
+    authorized_results = @permit_application_search.to_a
     render_success authorized_results,
                    nil,
                    {

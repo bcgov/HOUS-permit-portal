@@ -8,7 +8,7 @@ class Api::CollaboratorsController < Api::ApplicationController
     perform_collaborator_search
     authorized_results =
       apply_search_authorization(
-        @collaborator_search.results,
+        @collaborator_search.to_a,
         "collaborator_search"
       )
     render_success authorized_results,
