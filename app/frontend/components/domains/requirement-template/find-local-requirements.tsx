@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation } from "react-router-dom"
 import { IJurisdiction } from "../../../models/jurisdiction"
+import { useMst } from "../../../setup/root"
 import { RouterLink } from "../../shared/navigation/router-link"
 import StepCodeAddressSearch from "../../shared/step-code-address-search"
 import { LOCAL_COMMUNITY_SECTION_ID } from "./from-your-local-jurisdiction"
@@ -24,6 +25,8 @@ export const FindLocalRequirements = observer(function FindLocalRequirements({
 }: IFindLocalRequirementsProps) {
   const { t } = useTranslation()
   const location = useLocation()
+  const { userStore, sessionStore } = useMst()
+  const canStartApplication = !sessionStore.loggedIn || !!userStore.currentUser?.isSubmitter
   const [showError, setShowError] = useState(false)
 
   useEffect(() => {
@@ -88,17 +91,19 @@ export const FindLocalRequirements = observer(function FindLocalRequirements({
               </Link>
             )}
             {jurisdiction.inboxEnabled ? (
-              <>
-                {hasLocalContext && <Divider />}
-                <RouterLink to="/projects/new" state={{ backTo: `${location.pathname}${location.search}` }}>
-                  <HStack spacing={4}>
-                    <Files size={24} color="var(--chakra-colors-semantic-files)" />
-                    <Text as="span" textDecoration="underline" fontSize="lg">
-                      {t("home.projectReadinessTools.stepCodeLookupTool.startAPermitApplication")}
-                    </Text>
-                  </HStack>
-                </RouterLink>
-              </>
+              canStartApplication && (
+                <>
+                  {hasLocalContext && <Divider />}
+                  <RouterLink to="/projects/new" state={{ backTo: `${location.pathname}${location.search}` }}>
+                    <HStack spacing={4}>
+                      <Files size={24} color="var(--chakra-colors-semantic-files)" />
+                      <Text as="span" textDecoration="underline" fontSize="lg">
+                        {t("home.projectReadinessTools.stepCodeLookupTool.startAPermitApplication")}
+                      </Text>
+                    </HStack>
+                  </RouterLink>
+                </>
+              )
             ) : (
               <>
                 {hasLocalContext && <Divider />}
