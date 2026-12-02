@@ -1,7 +1,7 @@
 import { Link, ListBullets, ListNumbers, TextB, TextItalic, TextUnderline } from "@phosphor-icons/react"
 import Placeholder from "@tiptap/extension-placeholder"
 import Underline from "@tiptap/extension-underline"
-import { EditorContent, useEditor } from "@tiptap/react"
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit"
 import debounce from "lodash/debounce"
 import { observer } from "mobx-react-lite"
@@ -69,6 +69,8 @@ export const Editor = observer(
     )
 
     const editor = useEditor({
+      // Create the editor after React commits so Tiptap's cleanup cannot destroy it during rendering.
+      immediatelyRender: false,
       extensions: [
         StarterKit.configure({
           // Disable underline from StarterKit since we use separate extension
@@ -86,7 +88,7 @@ export const Editor = observer(
       content: htmlValue,
       editable: !readonly,
       onUpdate: ({ editor }) => {
-        if (isSyncingExternalContentRef.current) return
+        if (editor.isDestroyed || isSyncingExternalContentRef.current) return
 
         const html = editor.getHTML()
         debouncedHandleChange(html)
@@ -98,9 +100,21 @@ export const Editor = observer(
       },
     })
 
+    const activeMarks = useEditorState({
+      editor,
+      selector: ({ editor: currentEditor }) => ({
+        bold: currentEditor?.isActive("bold") ?? false,
+        italic: currentEditor?.isActive("italic") ?? false,
+        underline: currentEditor?.isActive("underline") ?? false,
+        bulletList: currentEditor?.isActive("bulletList") ?? false,
+        orderedList: currentEditor?.isActive("orderedList") ?? false,
+        link: currentEditor?.isActive("link") ?? false,
+      }),
+    })
+
     // Update content when htmlValue prop changes externally
     useEffect(() => {
-      if (editor && htmlValue !== editor.getHTML()) {
+      if (editor && !editor.isDestroyed && htmlValue !== editor.getHTML()) {
         debouncedHandleChange.cancel()
         isSyncingExternalContentRef.current = true
         try {
@@ -119,24 +133,20 @@ export const Editor = observer(
 
     // Handle autoFocus
     useEffect(() => {
-      if (autoFocus && editor && !readonly) {
+      if (autoFocus && editor && !editor.isDestroyed && !readonly) {
         editor.commands.focus()
       }
     }, [autoFocus, editor, readonly])
 
     // Handle readonly changes
     useEffect(() => {
-      if (editor) {
+      if (editor && !editor.isDestroyed) {
         editor.setEditable(!readonly)
       }
     }, [readonly, editor])
 
-    if (!editor) {
-      return null
-    }
-
     const handleLinkClick = React.useCallback(() => {
-      if (!editor) return
+      if (!editor || editor.isDestroyed) return
       const url = window.prompt("Enter the URL of the link:")
       if (url) {
         const validUrl = getValidUrl(url)
@@ -158,6 +168,10 @@ export const Editor = observer(
       }
     }, [editor])
 
+    if (!editor || editor.isDestroyed) {
+      return null
+    }
+
     const toolbarItems: Array<{
       name: TToolbarItemName | string
       action: () => void
@@ -169,43 +183,36 @@ export const Editor = observer(
       const availableItems: Array<{
         name: TToolbarItemName | string
         action: () => void
-        isActive?: () => boolean
         icon?: React.ReactNode
       }> = [
         {
           name: "bold",
           action: () => editor.chain().focus().toggleBold().run(),
-          isActive: () => editor.isActive("bold"),
           icon: <TextB size={16} weight="bold" />,
         },
         {
           name: "italic",
           action: () => editor.chain().focus().toggleItalic().run(),
-          isActive: () => editor.isActive("italic"),
           icon: <TextItalic size={16} />,
         },
         {
           name: "underline",
           action: () => editor.chain().focus().toggleUnderline().run(),
-          isActive: () => editor.isActive("underline"),
           icon: <TextUnderline size={16} />,
         },
         {
           name: { list: "bullet" },
           action: () => editor.chain().focus().toggleBulletList().run(),
-          isActive: () => editor.isActive("bulletList"),
           icon: <ListBullets size={16} />,
         },
         {
           name: { list: "ordered" },
           action: () => editor.chain().focus().toggleOrderedList().run(),
-          isActive: () => editor.isActive("orderedList"),
           icon: <ListNumbers size={16} />,
         },
         {
           name: "link",
           action: handleLinkClick,
-          isActive: () => editor.isActive("link"),
           icon: <Link size={16} />,
         },
       ]
@@ -221,7 +228,7 @@ export const Editor = observer(
           toolbarItems.push({
             name: itemName,
             action: item.action,
-            isActive: item.isActive?.(),
+            isActive: activeMarks?.[itemName as keyof typeof activeMarks] ?? false,
             icon: item.icon,
           })
         }
