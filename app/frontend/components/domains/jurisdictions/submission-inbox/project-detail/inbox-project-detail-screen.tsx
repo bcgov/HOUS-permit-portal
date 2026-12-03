@@ -1,5 +1,5 @@
 import { Container, Flex, Heading, IconButton, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react"
-import { CalendarBlank, CaretLeft, Chat, ClipboardText, SquaresFour, TrendUp } from "@phosphor-icons/react"
+import { CalendarBlank, CaretLeft, Chat, ClipboardText, SquaresFour, TrendUp, Users } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React, { useEffect, useMemo } from "react"
 import { useTranslation } from "react-i18next"
@@ -8,9 +8,12 @@ import { usePermitProject } from "../../../../../hooks/resources/use-permit-proj
 import { useProjectDetailTabs } from "../../../../../hooks/use-project-detail-tabs"
 import { useMst } from "../../../../../setup/root"
 import { belowNavBarInFlow } from "../../../../../styles/nav-bar-offset"
+import { CopyableValue } from "../../../../shared/base/copyable-value"
 import { ErrorScreen } from "../../../../shared/base/error-screen"
 import { LoadingScreen } from "../../../../shared/base/loading-screen"
+import { ProjectStateTag } from "../../../../shared/permit-projects/project-state-tag"
 import { ActivityTabPanelContent } from "../../../permit-project/activity-tab-panel-content"
+import { PeopleTabPanelContent } from "../../../permit-project/people-tab-panel-content"
 import { ITabItem, ProjectSidebarTabList } from "../../../permit-project/project-sidebar-tab-list"
 import { InboxMeetingsTab } from "./inbox-meetings-tab"
 import { InboxNotesTab } from "./inbox-notes-tab"
@@ -47,16 +50,22 @@ export const InboxProjectDetailScreen = observer(() => {
         tabIndex: 1,
       },
       {
+        label: t("submissionInbox.projectDetail.people"),
+        icon: Users,
+        to: `${inboxProjectBasePath}/people`,
+        tabIndex: 2,
+      },
+      {
         label: t("submissionInbox.projectDetail.notes"),
         icon: Chat,
         to: `${inboxProjectBasePath}/notes`,
-        tabIndex: 2,
+        tabIndex: 3,
       },
       {
         label: t("submissionInbox.projectDetail.activity"),
         icon: TrendUp,
         to: `${inboxProjectBasePath}/activity`,
-        tabIndex: 3,
+        tabIndex: 4,
       },
       ...(projectMeetingsEnabled
         ? [
@@ -64,7 +73,7 @@ export const InboxProjectDetailScreen = observer(() => {
               label: t("submissionInbox.projectDetail.meetings"),
               icon: CalendarBlank,
               to: `${inboxProjectBasePath}/meetings`,
-              tabIndex: 4,
+              tabIndex: 5,
             },
           ]
         : []),
@@ -91,9 +100,9 @@ export const InboxProjectDetailScreen = observer(() => {
 
   return (
     <Flex direction="column" {...belowNavBarInFlow} minH={0} minW={0} overflow="hidden">
-      <Flex flexShrink={0} justify="space-between" align="center" py={6} borderBottom="1px" borderColor="border.light">
+      <Flex flexShrink={0} align="center" py={6} borderBottom="1px" borderColor="border.light" bg="greys.white">
         <Container maxW="container.lg">
-          <Flex align="center" h={24}>
+          <Flex align="center">
             <IconButton
               as={RouterLink}
               to={`/jurisdictions/${jurisdictionId}/submission-inbox`}
@@ -102,9 +111,29 @@ export const InboxProjectDetailScreen = observer(() => {
               variant="ghost"
               mr={2}
             />
-            <Heading as="h1" fontWeight={700} fontSize="3xl" flex={1} noOfLines={1} mb={0}>
-              {currentPermitProject.number}
-            </Heading>
+            <Flex direction="column" align="flex-start" gap={2} minW={0}>
+              <Text
+                fontSize="xs"
+                fontWeight="medium"
+                color="text.secondary"
+                textTransform="uppercase"
+                letterSpacing="wider"
+              >
+                {t("permitProject.overview.number")}
+              </Text>
+              <CopyableValue
+                value={currentPermitProject.number}
+                spacing={2}
+                iconButtonProps={{ color: "text.secondary", "aria-label": t("ui.copyValue") }}
+                CustomDisplay={({ value }) => (
+                  <Heading as="h1" fontWeight={700} fontSize="3xl" mb={0} noOfLines={1}>
+                    {value}
+                  </Heading>
+                )}
+              />
+              {currentPermitProject.shortAddress && <Text fontSize="lg">{currentPermitProject.shortAddress}</Text>}
+              <ProjectStateTag state={currentPermitProject.state} />
+            </Flex>
           </Flex>
         </Container>
       </Flex>
@@ -126,6 +155,9 @@ export const InboxProjectDetailScreen = observer(() => {
           </TabPanel>
           <TabPanel flex={1} minH={0} minW={0} display="flex" flexDirection="column" overflow="hidden">
             {isPending ? <LoadingScreen /> : <InboxPermitsTab permitProject={currentPermitProject} />}
+          </TabPanel>
+          <TabPanel flex={1} minH={0} minW={0} display="flex" flexDirection="column" overflow="hidden">
+            {isPending ? <LoadingScreen /> : <PeopleTabPanelContent permitProject={currentPermitProject} readOnly />}
           </TabPanel>
           <TabPanel flex={1} minH={0} minW={0} display="flex" flexDirection="column" overflow="hidden">
             {isPending ? <LoadingScreen /> : <InboxNotesTab permitProject={currentPermitProject} />}

@@ -95,6 +95,52 @@ class PermitHubMailer < ApplicationMailer
     )
   end
 
+  def notify_project_membership_invitation(
+    project_membership,
+    raw_invitation_token
+  )
+    @project_membership = project_membership
+    @permit_project = project_membership.permit_project
+    @inviter = project_membership.invited_by
+    @expires_at =
+      (project_membership.invitation_sent_at || Time.current) +
+        ProjectMembership::INVITATION_EXPIRY
+    @accept_url =
+      FrontendUrlHelper.frontend_url(
+        "/project-invitations/#{raw_invitation_token}"
+      )
+
+    return if project_membership.invited_email.blank?
+
+    send_mail(
+      email: project_membership.invited_email,
+      template_key: :notify_project_membership_invitation
+    )
+  end
+
+  def notify_project_grant(project_grant)
+    @project_grant = project_grant
+    @permit_application = project_grant.permit_application
+    @permit_project = @permit_application&.permit_project
+    @user = project_grant.project_membership&.user
+    @requirement_block_name = requirement_block_name(project_grant)
+
+    return if @user.blank?
+
+    subject_key =
+      if project_grant.block?
+        :notify_project_block_grant
+      else
+        :notify_project_application_grant
+      end
+
+    send_user_mail(
+      email: @user.email,
+      template_key: :notify_project_grant,
+      subject_key: subject_key
+    )
+  end
+
   def notify_template_version_preview(template_version_preview:)
     @template_version_preview = template_version_preview
     @user = template_version_preview.previewer
@@ -145,42 +191,16 @@ class PermitHubMailer < ApplicationMailer
   def notify_block_status_ready_summary(
     permit_application:,
     user:,
-    collaboration_type:,
     requirement_block_names:
   )
     @permit_application = permit_application
     @user = user
-    @collaboration_type = collaboration_type
     @requirement_block_names = requirement_block_names
     @requirement_block_count = requirement_block_names.size
 
     send_user_mail(
       email: @user.email,
       template_key: :notify_block_status_ready_summary
-    )
-  end
-
-  def notify_new_or_unconfirmed_permit_collaboration(
-    permit_collaboration:,
-    user:
-  )
-    @permit_collaboration = permit_collaboration
-    @user = user
-
-    return unless @permit_collaboration.permit_application
-
-    if !@user.discarded? && @user.submitter?
-      @user.skip_confirmation_notification!
-      @user.skip_invitation = true
-      @user.invite!(@permit_collaboration.collaborator.collaboratorable)
-      @user.invitation_sent_at = Time.now
-
-      @user.save!
-    end
-
-    send_mail(
-      email: @user.email,
-      template_key: :notify_new_or_unconfirmed_permit_collaboration
     )
   end
 
@@ -198,8 +218,8 @@ class PermitHubMailer < ApplicationMailer
     )
   end
 
-  def notify_review_started(permit_application)
-    @user = permit_application.submitter
+  def notify_review_started(permit_application, user = nil)
+    @user = user || permit_application.application_message_recipient
     @permit_application = permit_application
     send_user_mail(
       email: @user.email,
@@ -259,18 +279,17 @@ class PermitHubMailer < ApplicationMailer
     )
   end
 
-  def notify_project_meeting_submitted(project_meeting)
+  def notify_project_meeting_submitted(project_meeting, user)
     @project_meeting = project_meeting
-    @user = project_meeting.requested_by
+    @user = user
     @permit_project = project_meeting.permit_project
     @jurisdiction = @permit_project.jurisdiction
-    @contact_first_name =
-      contact_first_name(project_meeting.contact_name, @user)
+    @contact_first_name = user.first_name.presence || user.name
     @project_overview_url =
       FrontendUrlHelper.frontend_url("/projects/#{@permit_project.id}/overview")
 
     send_user_mail(
-      email: project_meeting.contact_email,
+      email: user.email,
       template_key: "notify_project_meeting_submitted"
     )
   end
@@ -316,18 +335,16 @@ class PermitHubMailer < ApplicationMailer
     )
   end
 
-  def notify_project_meeting_scheduled(project_meeting)
-    set_project_meeting_scheduled_variables(project_meeting)
+  def notify_project_meeting_scheduled(project_meeting, user)
+    set_project_meeting_scheduled_variables(project_meeting, user: user)
     attach_project_meeting_calendar(
       project_meeting,
       hub_meeting_url: @project_meeting_url,
-      attendee_email: project_meeting.contact_email
+      attendee_email: user.email
     )
-    @contact_first_name =
-      contact_first_name(project_meeting.contact_name, @user)
 
     send_user_mail(
-      email: project_meeting.contact_email,
+      email: user.email,
       template_key: "notify_project_meeting_scheduled"
     )
   end
@@ -352,19 +369,37 @@ class PermitHubMailer < ApplicationMailer
     )
   end
 
-  def notify_project_meeting_rescheduled(project_meeting)
-    set_project_meeting_scheduled_variables(project_meeting)
+  def notify_project_meeting_rescheduled(project_meeting, user)
+    set_project_meeting_scheduled_variables(project_meeting, user: user)
     attach_project_meeting_calendar(
       project_meeting,
       hub_meeting_url: @project_meeting_url,
-      attendee_email: project_meeting.contact_email
+      attendee_email: user.email
     )
-    @contact_first_name =
-      contact_first_name(project_meeting.contact_name, @user)
 
     send_user_mail(
-      email: project_meeting.contact_email,
+      email: user.email,
       template_key: "notify_project_meeting_rescheduled"
+    )
+  end
+
+  def notify_project_meeting_note_added(project_meeting, note, user)
+    @user = user
+    @project_meeting = project_meeting
+    @permit_project = project_meeting.permit_project
+    @author_name = note.author_name_for(user)
+    @note_text = Note.plain_body(note.body)
+    @project_meeting_url =
+      FrontendUrlHelper.frontend_url(
+        "/projects/#{@permit_project.id}/meetings/#{project_meeting.id}#note-#{note.id}"
+      )
+
+    send_user_mail(
+      email: @user.email,
+      template_key: "notify_project_meeting_note_added",
+      subject_i18n_params: {
+        project_number: @permit_project.number
+      }
     )
   end
 
@@ -589,14 +624,20 @@ class PermitHubMailer < ApplicationMailer
     user.omniauth_username.presence || user.email
   end
 
-  def contact_first_name(contact_name, user)
-    contact_name.to_s.split.first.presence || user.first_name.presence ||
-      user.name
+  def requirement_block_name(project_grant)
+    return unless project_grant.block?
+
+    project_grant
+      .permit_application
+      &.template_version
+      &.requirement_blocks_json
+      &.dig(project_grant.requirement_block_id, "name")
+      .presence
   end
 
-  def set_project_meeting_scheduled_variables(project_meeting)
+  def set_project_meeting_scheduled_variables(project_meeting, user: nil)
     @project_meeting = project_meeting
-    @user = project_meeting.requested_by
+    @user = user || project_meeting.requested_by
     @permit_project = project_meeting.permit_project
     @jurisdiction = @permit_project.jurisdiction
     @meeting_datetime =

@@ -244,6 +244,13 @@ export enum EProjectPermitApplicationSortFields {
   status = "status",
 }
 
+export enum EProjectMembershipSortFields {
+  name = "name",
+  role = "role",
+  access = "access",
+  status = "status",
+}
+
 export enum EPermitApplicationSubmitterSortFields {
   number = "number",
   tags = "tags",
@@ -316,6 +323,11 @@ export enum EPermitBlockStatus {
   draft = "draft",
   inProgress = "in_progress",
   ready = "ready",
+}
+
+export enum ECollaborationType {
+  submission = "submission",
+  review = "review",
 }
 
 export enum EStepCodeChecklistStage {
@@ -552,19 +564,11 @@ export enum ENotificationActionType {
   projectMeetingSubmitted = "project_meeting_submitted",
   projectMeetingScheduled = "project_meeting_scheduled",
   projectMeetingRescheduled = "project_meeting_rescheduled",
+  projectMeetingNoteAdded = "project_meeting_note_added",
   projectReviewCollaborationAssignment = "project_review_collaboration_assignment",
   projectReviewCollaborationUnassignment = "project_review_collaboration_unassignment",
+  projectMembershipInvitation = "project_membership_invitation",
   releaseNotePublish = "release_note_publish",
-}
-
-export enum ECollaboratorableType {
-  Jurisdiction = "Jurisdiction",
-  User = "User",
-}
-
-export enum ECollaborationType {
-  submission = "submission",
-  review = "review",
 }
 
 export enum ECollaboratorType {
@@ -778,6 +782,29 @@ export enum EPermitProjectRollupStatus {
   approved = "approved",
   issued = "issued",
   withdrawn = "withdrawn",
+}
+
+export enum EProjectAccess {
+  limited = "limited",
+  expanded = "expanded",
+  full = "full",
+}
+
+export enum EProjectContactDesignation {
+  none = "none",
+  primary = "primary",
+  alternate = "alternate",
+}
+
+export enum EProjectGrantKind {
+  block = "block",
+  application = "application",
+}
+
+export enum EProjectMembershipStatus {
+  active = "active",
+  pending = "pending",
+  expired = "expired",
 }
 
 export enum EProjectState {

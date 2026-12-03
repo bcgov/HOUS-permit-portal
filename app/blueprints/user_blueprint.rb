@@ -1,16 +1,26 @@
 class UserBlueprint < Blueprinter::Base
   identifier :id
 
+  # Another person embedded on a record. Email and phone stay on :base,
+  # which is the user's own account and admin user management.
   view :minimal do
-    fields :email,
-           :role,
+    fields :role,
            :first_name,
            :last_name,
-           :phone_number,
            :organization,
            :certified,
            :confirmed_at,
            :discarded_at
+  end
+
+  # Review collaborator contact. Email is present only when the viewer is
+  # jurisdiction staff of this collaborator's jurisdiction.
+  view :collaborator do
+    include_view :minimal
+    field :email,
+          if: ->(_field_name, _user, options) do
+            UserBlueprint.expose_collaborator_contact?(options)
+          end
   end
 
   view :accepted_license_agreements do
@@ -19,7 +29,9 @@ class UserBlueprint < Blueprinter::Base
 
   view :base do
     include_view :minimal
-    fields :unconfirmed_email,
+    fields :email,
+           :phone_number,
+           :unconfirmed_email,
            :omniauth_username,
            :omniauth_email,
            :omniauth_provider,
@@ -88,5 +100,12 @@ class UserBlueprint < Blueprinter::Base
         &.first
         &.jurisdiction
     end
+  end
+
+  def self.expose_collaborator_contact?(options)
+    viewer = options[:current_user]
+    jurisdiction_id = options[:collaborator_jurisdiction_id]
+    viewer&.jurisdiction_staff? && jurisdiction_id.present? &&
+      viewer.member_of?(jurisdiction_id)
   end
 end

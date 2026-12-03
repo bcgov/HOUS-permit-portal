@@ -1,7 +1,8 @@
 import { Box, Button, HStack, Text, VStack } from "@chakra-ui/react"
 import { Chat, Download } from "@phosphor-icons/react"
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useLocation } from "react-router-dom"
 import { INote } from "../../../../../models/note"
 import { EProjectMeetingStatus } from "../../../../../types/enums"
 import { INoteAttachmentDraft } from "../../../../../types/types"
@@ -33,7 +34,19 @@ export const MeetingNotesSection = ({
   onDownloadNotes,
 }: MeetingNotesSectionProps) => {
   const { t } = useTranslation()
+  const { hash } = useLocation()
   const [body, setBody] = useState("")
+
+  useEffect(() => {
+    if (!hash.startsWith("#note-")) return
+
+    // Notes mount after the meeting fetch, so the browser's first hash scroll misses.
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "center" })
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [hash, notes])
   const { attachments, isUploading, addFiles, removeAttachment, clearAttachments } = useNoteAttachments()
   const addNoteDisabled = isAddingNote || isUploading || isTipTapEmpty(body)
 
