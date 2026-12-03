@@ -8,6 +8,8 @@ RSpec.describe PermitHubMailer, type: :mailer do
     instance_double(
       "User",
       email: "user@example.com",
+      first_name: "Jane",
+      name: "Jane Smith",
       discarded?: false,
       confirmed?: true,
       submitter?: true,
@@ -347,10 +349,10 @@ RSpec.describe PermitHubMailer, type: :mailer do
         permit_project: permit_project
       )
 
-    mailer.notify_project_meeting_submitted(project_meeting)
+    mailer.notify_project_meeting_submitted(project_meeting, confirmed_user)
 
     expect(mailer).to have_received(:send_mail).with(
-      email: "jane@example.com",
+      email: confirmed_user.email,
       template_key: "notify_project_meeting_submitted"
     )
   end
@@ -465,7 +467,7 @@ RSpec.describe PermitHubMailer, type: :mailer do
     attachments_hash = {}
     allow(mailer).to receive(:attachments).and_return(attachments_hash)
 
-    mailer.notify_project_meeting_scheduled(project_meeting)
+    mailer.notify_project_meeting_scheduled(project_meeting, confirmed_user)
 
     expect(mailer.instance_variable_get(:@meeting_datetime)).to eq(
       "Jan 15, 2027 at 1:00 pm PT"
@@ -479,8 +481,54 @@ RSpec.describe PermitHubMailer, type: :mailer do
       "BEGIN:VCALENDAR"
     ).and include("METHOD:REQUEST", "DTSTART:20270115T200000Z")
     expect(mailer).to have_received(:send_mail).with(
-      email: "jane@example.com",
+      email: confirmed_user.email,
       template_key: "notify_project_meeting_scheduled"
+    )
+  end
+
+  it "includes the meeting note and a link to the meeting" do
+    user =
+      instance_double(
+        "User",
+        email: "jane@example.com",
+        first_name: "Jane",
+        name: "Jane Smith",
+        discarded?: false,
+        confirmed?: true
+      )
+    permit_project =
+      instance_double("PermitProject", id: "project-id", number: "P-123")
+    project_meeting =
+      instance_double(
+        "ProjectMeeting",
+        id: "meeting-id",
+        permit_project: permit_project
+      )
+    note =
+      instance_double(
+        "Note",
+        id: "note-id",
+        body: "<p>Please review the setback.</p>"
+      )
+    allow(note).to receive(:author_name_for).with(user).and_return(
+      "Capital Regional District"
+    )
+    allow(FrontendUrlHelper).to receive(:frontend_url).and_return(
+      "http://example.test/projects/project-id/meetings/meeting-id#note-note-id"
+    )
+
+    mail =
+      described_class.notify_project_meeting_note_added(
+        project_meeting,
+        note,
+        user
+      )
+
+    expect(mail.subject).to include("Meeting notes added for project P-123")
+    expect(mail.body.encoded).to include(
+      "Please review the setback.",
+      "Capital Regional District",
+      "http://example.test/projects/project-id/meetings/meeting-id#note-note-id"
     )
   end
 
@@ -555,10 +603,10 @@ RSpec.describe PermitHubMailer, type: :mailer do
         updated_at: Time.zone.parse("2026-01-20 08:00")
       )
 
-    mailer.notify_project_meeting_rescheduled(project_meeting)
+    mailer.notify_project_meeting_rescheduled(project_meeting, confirmed_user)
 
     expect(mailer).to have_received(:send_mail).with(
-      email: "jane@example.com",
+      email: confirmed_user.email,
       template_key: "notify_project_meeting_rescheduled"
     )
   end

@@ -520,6 +520,7 @@ export interface INotification {
 export interface IProjectMeetingNotificationObjectData {
   permitProjectId: string
   projectMeetingId: string
+  noteId?: string
 }
 
 export interface ITemplateVersionUpdate {

@@ -254,6 +254,8 @@ class Api::UsersController < Api::ApplicationController
         enable_email_project_meeting_scheduled_notification
         enable_in_app_project_meeting_rescheduled_notification
         enable_email_project_meeting_rescheduled_notification
+        enable_in_app_project_meeting_note_added_notification
+        enable_email_project_meeting_note_added_notification
         enable_in_app_pre_check_submitted_notification
         enable_email_pre_check_submitted_notification
         enable_in_app_pre_check_completed_notification

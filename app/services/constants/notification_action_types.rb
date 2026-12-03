@@ -24,6 +24,7 @@ module Constants
     PROJECT_MEETING_SUBMITTED = "project_meeting_submitted"
     PROJECT_MEETING_SCHEDULED = "project_meeting_scheduled"
     PROJECT_MEETING_RESCHEDULED = "project_meeting_rescheduled"
+    PROJECT_MEETING_NOTE_ADDED = "project_meeting_note_added"
     PROJECT_REVIEW_COLLABORATION_ASSIGNMENT =
       "project_review_collaboration_assignment"
     PROJECT_REVIEW_COLLABORATION_UNASSIGNMENT =

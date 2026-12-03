@@ -900,24 +900,38 @@ class NotificationService
     end
   end
 
-  def self.publish_project_meeting_submitted_event(project_meeting)
-    user = project_meeting.requested_by
-    preference = user&.preference
-    return if user.blank? || preference.blank?
-
-    if preference.enable_email_project_meeting_submitted_notification
-      PermitHubMailer.notify_project_meeting_submitted(
-        project_meeting
+  # Primary and alternate project contacts, plus whoever created the meeting.
+  # A person in both groups is included once. except drops one user, such as
+  # the author of a meeting note.
+  def self.publish_project_meeting_note_added_event(project_meeting, note)
+    deliver_project_meeting_notifications(
+      project_meeting,
+      email_preference: :enable_email_project_meeting_note_added_notification,
+      in_app_preference: :enable_in_app_project_meeting_note_added_notification,
+      notification_data:
+        project_meeting.note_added_event_notification_data(note),
+      except: note.user
+    ) do |user|
+      PermitHubMailer.notify_project_meeting_note_added(
+        project_meeting,
+        note,
+        user
       ).deliver_later
     end
+  end
 
-    unless preference.enable_in_app_project_meeting_submitted_notification
-      return
+  def self.publish_project_meeting_submitted_event(project_meeting)
+    deliver_project_meeting_notifications(
+      project_meeting,
+      email_preference: :enable_email_project_meeting_submitted_notification,
+      in_app_preference: :enable_in_app_project_meeting_submitted_notification,
+      notification_data: project_meeting.submitted_event_notification_data
+    ) do |user|
+      PermitHubMailer.notify_project_meeting_submitted(
+        project_meeting,
+        user
+      ).deliver_later
     end
-
-    NotificationPushJob.perform_async(
-      user.id => project_meeting.submitted_event_notification_data
-    )
   end
 
   def self.publish_project_meeting_request_received_event(project_meeting)
@@ -946,12 +960,15 @@ class NotificationService
   end
 
   def self.publish_project_meeting_scheduled_event(project_meeting)
-    user = project_meeting.requested_by
-    preference = user&.preference
-
-    if preference&.enable_email_project_meeting_scheduled_notification
+    deliver_project_meeting_notifications(
+      project_meeting,
+      email_preference: :enable_email_project_meeting_scheduled_notification,
+      in_app_preference: :enable_in_app_project_meeting_scheduled_notification,
+      notification_data: project_meeting.scheduled_event_notification_data
+    ) do |user|
       PermitHubMailer.notify_project_meeting_scheduled(
-        project_meeting
+        project_meeting,
+        user
       ).deliver_later
     end
 
@@ -964,23 +981,19 @@ class NotificationService
         contact.email
       ).deliver_later
     end
-
-    unless preference&.enable_in_app_project_meeting_scheduled_notification
-      return
-    end
-
-    NotificationPushJob.perform_async(
-      user.id => project_meeting.scheduled_event_notification_data
-    )
   end
 
   def self.publish_project_meeting_rescheduled_event(project_meeting)
-    user = project_meeting.requested_by
-    preference = user&.preference
-
-    if preference&.enable_email_project_meeting_rescheduled_notification
+    deliver_project_meeting_notifications(
+      project_meeting,
+      email_preference: :enable_email_project_meeting_rescheduled_notification,
+      in_app_preference:
+        :enable_in_app_project_meeting_rescheduled_notification,
+      notification_data: project_meeting.rescheduled_event_notification_data
+    ) do |user|
       PermitHubMailer.notify_project_meeting_rescheduled(
-        project_meeting
+        project_meeting,
+        user
       ).deliver_later
     end
 
@@ -993,14 +1006,56 @@ class NotificationService
         contact.email
       ).deliver_later
     end
+  end
 
-    unless preference&.enable_in_app_project_meeting_rescheduled_notification
-      return
+  def self.deliver_project_meeting_notifications(
+    project_meeting,
+    email_preference:,
+    in_app_preference:,
+    notification_data:,
+    except: nil
+  )
+    notification_user_hash = {}
+
+    project_meeting_recipients(project_meeting, except: except).each do |user|
+      preference = user.preference
+      next if preference.blank?
+
+      if preference.public_send(in_app_preference)
+        notification_user_hash[user.id] = notification_data
+      end
+
+      yield user if preference.public_send(email_preference)
     end
 
-    NotificationPushJob.perform_async(
-      user.id => project_meeting.rescheduled_event_notification_data
-    )
+    return if notification_user_hash.empty?
+
+    NotificationPushJob.perform_async(notification_user_hash)
+  end
+
+  def self.project_meeting_recipients(project_meeting, except: nil)
+    excluded_id = except&.id
+    recipients = []
+    project_meeting
+      .permit_project
+      .project_memberships
+      .where(contact_designation: %i[primary alternate])
+      .includes(user: :preference)
+      .each do |membership|
+        user = membership.user
+        next if user.blank? || user.id == excluded_id
+        next if recipients.any? { |existing| existing.id == user.id }
+
+        recipients << user
+      end
+
+    creator = project_meeting.requested_by
+    if creator.present? && creator.id != excluded_id &&
+         recipients.none? { |existing| existing.id == creator.id }
+      recipients << creator
+    end
+
+    recipients
   end
 
   def self.release_note_publish_recipients(audience)
@@ -1035,6 +1090,8 @@ class NotificationService
   private_class_method :send_external_api_key_notifications
   private_class_method :available_jurisdiction_ids_for
   private_class_method :release_note_publish_recipients
+  private_class_method :deliver_project_meeting_notifications
+  private_class_method :project_meeting_recipients
   private_class_method :with_application_message_recipient
 
   # Determines which review managers to notify based on the template version's

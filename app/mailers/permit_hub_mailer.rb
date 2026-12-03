@@ -279,18 +279,17 @@ class PermitHubMailer < ApplicationMailer
     )
   end
 
-  def notify_project_meeting_submitted(project_meeting)
+  def notify_project_meeting_submitted(project_meeting, user)
     @project_meeting = project_meeting
-    @user = project_meeting.requested_by
+    @user = user
     @permit_project = project_meeting.permit_project
     @jurisdiction = @permit_project.jurisdiction
-    @contact_first_name =
-      contact_first_name(project_meeting.contact_name, @user)
+    @contact_first_name = user.first_name.presence || user.name
     @project_overview_url =
       FrontendUrlHelper.frontend_url("/projects/#{@permit_project.id}/overview")
 
     send_user_mail(
-      email: project_meeting.contact_email,
+      email: user.email,
       template_key: "notify_project_meeting_submitted"
     )
   end
@@ -336,18 +335,16 @@ class PermitHubMailer < ApplicationMailer
     )
   end
 
-  def notify_project_meeting_scheduled(project_meeting)
-    set_project_meeting_scheduled_variables(project_meeting)
+  def notify_project_meeting_scheduled(project_meeting, user)
+    set_project_meeting_scheduled_variables(project_meeting, user: user)
     attach_project_meeting_calendar(
       project_meeting,
       hub_meeting_url: @project_meeting_url,
-      attendee_email: project_meeting.contact_email
+      attendee_email: user.email
     )
-    @contact_first_name =
-      contact_first_name(project_meeting.contact_name, @user)
 
     send_user_mail(
-      email: project_meeting.contact_email,
+      email: user.email,
       template_key: "notify_project_meeting_scheduled"
     )
   end
@@ -372,19 +369,37 @@ class PermitHubMailer < ApplicationMailer
     )
   end
 
-  def notify_project_meeting_rescheduled(project_meeting)
-    set_project_meeting_scheduled_variables(project_meeting)
+  def notify_project_meeting_rescheduled(project_meeting, user)
+    set_project_meeting_scheduled_variables(project_meeting, user: user)
     attach_project_meeting_calendar(
       project_meeting,
       hub_meeting_url: @project_meeting_url,
-      attendee_email: project_meeting.contact_email
+      attendee_email: user.email
     )
-    @contact_first_name =
-      contact_first_name(project_meeting.contact_name, @user)
 
     send_user_mail(
-      email: project_meeting.contact_email,
+      email: user.email,
       template_key: "notify_project_meeting_rescheduled"
+    )
+  end
+
+  def notify_project_meeting_note_added(project_meeting, note, user)
+    @user = user
+    @project_meeting = project_meeting
+    @permit_project = project_meeting.permit_project
+    @author_name = note.author_name_for(user)
+    @note_text = Note.plain_body(note.body)
+    @project_meeting_url =
+      FrontendUrlHelper.frontend_url(
+        "/projects/#{@permit_project.id}/meetings/#{project_meeting.id}#note-#{note.id}"
+      )
+
+    send_user_mail(
+      email: @user.email,
+      template_key: "notify_project_meeting_note_added",
+      subject_i18n_params: {
+        project_number: @permit_project.number
+      }
     )
   end
 
@@ -620,14 +635,9 @@ class PermitHubMailer < ApplicationMailer
       .presence
   end
 
-  def contact_first_name(contact_name, user)
-    contact_name.to_s.split.first.presence || user.first_name.presence ||
-      user.name
-  end
-
-  def set_project_meeting_scheduled_variables(project_meeting)
+  def set_project_meeting_scheduled_variables(project_meeting, user: nil)
     @project_meeting = project_meeting
-    @user = project_meeting.requested_by
+    @user = user || project_meeting.requested_by
     @permit_project = project_meeting.permit_project
     @jurisdiction = @permit_project.jurisdiction
     @meeting_datetime =

@@ -568,6 +568,7 @@ export enum ENotificationActionType {
   projectMeetingSubmitted = "project_meeting_submitted",
   projectMeetingScheduled = "project_meeting_scheduled",
   projectMeetingRescheduled = "project_meeting_rescheduled",
+  projectMeetingNoteAdded = "project_meeting_note_added",
   projectReviewCollaborationAssignment = "project_review_collaboration_assignment",
   projectReviewCollaborationUnassignment = "project_review_collaboration_unassignment",
   projectMembershipInvitation = "project_membership_invitation",
