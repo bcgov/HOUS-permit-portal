@@ -66,10 +66,10 @@ class ProjectAccess
     full?
   end
 
-  # Full, or Expanded with an invite grant. Limited stays denied.
+  # Full, or Expanded with allow_invite. Limited stays denied.
   # Offering Full is invite_at_full?.
   def invite_people?
-    full? || (expanded? && membership.project_grants.invite.authorizing.exists?)
+    full? || (expanded? && membership.allow_invite)
   end
 
   # Offer Full, and re-send or cancel a Full invite. Full only.
@@ -122,12 +122,6 @@ class ProjectAccess
   # Assign the grant that opens one whole application. Full and Expanded.
   def assign_application?
     full_or_expanded?
-  end
-
-  # Give an Expanded member an invite grant. Full only.
-  # Sending the invite is invite_people?.
-  def assign_invite?
-    full?
   end
 
   # Full archives any draft. Any member archives a draft they created.

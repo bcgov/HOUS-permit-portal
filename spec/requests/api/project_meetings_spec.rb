@@ -1079,7 +1079,7 @@ RSpec.describe "Api::ProjectMeetings", type: :request do
       }.to have_enqueued_mail(
         PermitHubMailer,
         :notify_project_meeting_rescheduled
-      ).with(meeting).and have_enqueued_mail(
+      ).with(meeting, meeting.requested_by).and have_enqueued_mail(
               PermitHubMailer,
               :notify_project_meeting_rescheduled_to_jurisdiction
             ).with(meeting, "meetings@example.com")

@@ -2,11 +2,23 @@ class ProjectMembershipBlueprint < Blueprinter::Base
   identifier :id
 
   fields :user_id,
+         :permit_project_id,
          :access,
          :contact_designation,
-         :status,
-         :project_contact_email,
-         :project_contact_phone
+         :allow_invite,
+         :status
+
+  field :use_profile_contact do |membership|
+    membership.using_profile_contact?
+  end
+
+  field :project_contact_email do |membership|
+    membership.resolved_project_contact_email
+  end
+
+  field :project_contact_phone do |membership|
+    membership.resolved_project_contact_phone
+  end
 
   field :name do |membership|
     membership.display_name
@@ -26,10 +38,5 @@ class ProjectMembershipBlueprint < Blueprinter::Base
 
   field :can_edit_role_tags do |membership, options|
     options[:project_access]&.edit_role_tags?(membership) || false
-  end
-
-  # The invite-grant row. It authorizes only while the member is Expanded.
-  field :allow_invite do |membership|
-    membership.project_grants.invite.exists?
   end
 end

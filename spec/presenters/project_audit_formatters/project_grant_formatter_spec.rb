@@ -50,21 +50,4 @@ RSpec.describe ProjectAuditFormatters::ProjectGrantFormatter do
       "block-id"
     )
   end
-
-  it "describes an invite grant without an application" do
-    audit =
-      grant_audit(
-        action: "destroy",
-        kind: "invite",
-        extra: {
-          "application_name" => nil,
-          "permit_application_id" => nil
-        }
-      )
-
-    expect(described_class.new(audit, nil).description).to eq(
-      "Ada Owner removed Blake Member's permission to invite people"
-    )
-    expect(described_class.new(audit, nil).permit_application_id).to be_nil
-  end
 end

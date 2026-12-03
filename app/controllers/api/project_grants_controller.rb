@@ -49,37 +49,24 @@ class Api::ProjectGrantsController < Api::ApplicationController
   private
 
   def build_grant
-    if params[:permit_application_id]
-      ProjectGrant.build_for_application(
-        PermitApplication.find(params[:permit_application_id]),
-        membership_id: params.dig(:grant, :membership_id),
-        kind: params.dig(:grant, :kind),
-        requirement_block_id: params.dig(:grant, :requirement_block_id)
-      )
-    else
-      ProjectGrant.build_invite_grant(
-        PermitProject.find(params[:permit_project_id]),
-        membership_id: params[:membership_id]
-      )
-    end
+    ProjectGrant.build_for_application(
+      PermitApplication.find(params[:permit_application_id]),
+      membership_id: params.dig(:grant, :membership_id),
+      kind: params.dig(:grant, :kind),
+      requirement_block_id: params.dig(:grant, :requirement_block_id)
+    )
   end
 
   def deliver_project_grant_email
-    return unless @grant.block? || @grant.application?
-
     PermitHubMailer.notify_project_grant(@grant).deliver_later
   end
 
   def find_grant
     grant = ProjectGrant.find(params[:id])
-    if params[:permit_application_id].present? &&
-         grant.permit_application_id != params[:permit_application_id]
+    if grant.permit_application_id != params[:permit_application_id]
       raise ActiveRecord::RecordNotFound
     end
-    if params[:membership_id].present? &&
-         grant.project_membership_id != params[:membership_id]
-      raise ActiveRecord::RecordNotFound
-    end
+
     grant
   end
 end

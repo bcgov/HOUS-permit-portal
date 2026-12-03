@@ -243,6 +243,13 @@ export enum EProjectPermitApplicationSortFields {
   status = "status",
 }
 
+export enum EProjectMembershipSortFields {
+  name = "name",
+  role = "role",
+  access = "access",
+  status = "status",
+}
+
 export enum EPermitApplicationSubmitterSortFields {
   number = "number",
   tags = "tags",
@@ -561,6 +568,7 @@ export enum ENotificationActionType {
   projectMeetingSubmitted = "project_meeting_submitted",
   projectMeetingScheduled = "project_meeting_scheduled",
   projectMeetingRescheduled = "project_meeting_rescheduled",
+  projectMeetingNoteAdded = "project_meeting_note_added",
   projectReviewCollaborationAssignment = "project_review_collaboration_assignment",
   projectReviewCollaborationUnassignment = "project_review_collaboration_unassignment",
   projectMembershipInvitation = "project_membership_invitation",
@@ -790,6 +798,11 @@ export enum EProjectContactDesignation {
   none = "none",
   primary = "primary",
   alternate = "alternate",
+}
+
+export enum EProjectGrantKind {
+  block = "block",
+  application = "application",
 }
 
 export enum EProjectMembershipStatus {

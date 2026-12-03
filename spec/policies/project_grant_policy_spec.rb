@@ -92,13 +92,4 @@ RSpec.describe ProjectGrantPolicy, type: :policy do
 
     expect(policy(owner, own).create?).to be false
   end
-
-  it "lets Full assign an invite grant and denies Expanded" do
-    invite = expanded_membership.project_grants.new(kind: :invite)
-
-    expect(policy(owner, invite).create?).to be true
-    expect(policy(owner, invite).destroy?).to be true
-    expect(policy(expanded_user, invite).create?).to be false
-    expect(policy(expanded_user, invite).destroy?).to be false
-  end
 end

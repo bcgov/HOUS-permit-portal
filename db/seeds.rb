@@ -831,9 +831,8 @@ else
       membership.access = access
       membership.contact_designation = designation
       membership.role_list = roles
-      if designation != :none && membership.project_contact_email.blank? &&
-           membership.project_contact_phone.blank?
-        membership.project_contact_email = user.email
+      if designation != :none && !membership.project_contact_provided?
+        membership.use_profile_contact = true
       end
       membership.save!
     end

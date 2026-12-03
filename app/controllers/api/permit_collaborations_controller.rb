@@ -7,7 +7,12 @@ class Api::PermitCollaborationsController < Api::ApplicationController
     if @permit_collaboration.discard
       render_success @permit_collaboration,
                      "permit_collaboration.destroy_success",
-                     { blueprint: PermitCollaborationBlueprint }
+                     {
+                       blueprint: PermitCollaborationBlueprint,
+                       blueprint_opts: {
+                         current_user: current_user
+                       }
+                     }
     else
       render_error "permit_collaboration.destroy_error",
                    message_opts: {
@@ -32,7 +37,8 @@ class Api::PermitCollaborationsController < Api::ApplicationController
                      {
                        blueprint: PermitCollaborationBlueprint,
                        blueprint_opts: {
-                         view: :base
+                         view: :base,
+                         current_user: current_user
                        }
                      }
     rescue PermitCollaborationError => e

@@ -70,7 +70,9 @@ import {
   EProjectAccess,
   EProjectAuditSortFields,
   EProjectContactDesignation,
+  EProjectGrantKind,
   EProjectMeetingSortFields,
+  EProjectMembershipSortFields,
   EQuestionBankSortFields,
   EReleaseNoteSortFields,
   ERequirementLibrarySortFields,
@@ -95,7 +97,7 @@ import {
   IProjectGrant,
   IProjectInvitation,
   IProjectMeetingInboxSearchFilters,
-  IProjectPerson,
+  IProjectMembership,
   IReportGenerationIssue,
   ISubmissionContact,
   ITemplateVersionDiff,
@@ -436,6 +438,7 @@ export class Api {
     longitude?: number
     projectContactEmail?: string
     projectContactPhone?: string
+    useProfileContact?: boolean
   }) {
     return this.client.post<ApiResponse<IPermitProject>>("/permit_projects", { permitProject: projectData })
   }
@@ -497,7 +500,7 @@ export class Api {
 
   async fetchPermitProjectMemberships(
     permitProjectId: string,
-    params?: TSearchParams<never, { access?: EProjectAccess[]; roleTags?: string[] }>
+    params?: TSearchParams<EProjectMembershipSortFields, { access?: EProjectAccess[]; roleTags?: string[] }>
   ) {
     return this.client.post<IProjectMembershipsResponse>(
       `/permit_projects/${permitProjectId}/memberships/search`,
@@ -514,16 +517,17 @@ export class Api {
       roleTags?: string[]
       access?: EProjectAccess
       allowInvite?: boolean
+      contactDesignation?: EProjectContactDesignation
     }
   ) {
-    return this.client.post<IApiResponse<IProjectPerson, Record<string, never>>>(
+    return this.client.post<IApiResponse<IProjectMembership, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships`,
       { membership }
     )
   }
 
   async reinvitePermitProjectMembership(permitProjectId: string, membershipId: string) {
-    return this.client.post<IApiResponse<IProjectPerson, Record<string, never>>>(
+    return this.client.post<IApiResponse<IProjectMembership, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships/${membershipId}/reinvite`
     )
   }
@@ -538,7 +542,7 @@ export class Api {
       allowInvite?: boolean
     }
   ) {
-    return this.client.patch<IApiResponse<IProjectPerson, Record<string, never>>>(
+    return this.client.patch<IApiResponse<IProjectMembership, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships/${membershipId}`,
       { membership }
     )
@@ -563,9 +567,13 @@ export class Api {
   async shareProjectContactDetails(
     permitProjectId: string,
     membershipId: string,
-    membership: { projectContactEmail?: string; projectContactPhone?: string }
+    membership: {
+      projectContactEmail?: string
+      projectContactPhone?: string
+      useProfileContact?: boolean
+    }
   ) {
-    return this.client.patch<IApiResponse<IProjectPerson, Record<string, never>>>(
+    return this.client.patch<IApiResponse<IProjectMembership, Record<string, never>>>(
       `/permit_projects/${permitProjectId}/memberships/${membershipId}/share_contact_details`,
       { membership }
     )
@@ -923,7 +931,7 @@ export class Api {
 
   async createProjectGrant(
     permitApplicationId: string,
-    grant: { membershipId: string; kind: "block" | "application"; requirementBlockId?: string | null }
+    grant: { membershipId: string; kind: EProjectGrantKind; requirementBlockId?: string | null }
   ) {
     return this.client.post<IApiResponse<IProjectGrant, {}>>(
       `/permit_applications/${permitApplicationId}/project_grants`,

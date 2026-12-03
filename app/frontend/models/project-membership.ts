@@ -4,6 +4,7 @@ import { EProjectAccess, EProjectContactDesignation, EProjectMembershipStatus } 
 export const ProjectMembershipModel = types.model("ProjectMembershipModel", {
   id: types.identifier,
   userId: types.maybeNull(types.string),
+  permitProjectId: types.maybeNull(types.string),
   name: types.string,
   firstName: types.maybeNull(types.string),
   organization: types.maybeNull(types.string),
@@ -12,6 +13,7 @@ export const ProjectMembershipModel = types.model("ProjectMembershipModel", {
   contactDesignation: types.enumeration(Object.values(EProjectContactDesignation)),
   projectContactEmail: types.optional(types.maybeNull(types.string), null),
   projectContactPhone: types.optional(types.maybeNull(types.string), null),
+  useProfileContact: types.optional(types.boolean, false),
   status: types.enumeration(Object.values(EProjectMembershipStatus)),
   canEditRoleTags: types.optional(types.boolean, false),
   allowInvite: types.optional(types.boolean, false),

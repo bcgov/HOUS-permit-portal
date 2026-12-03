@@ -8,6 +8,7 @@ import {
   ECollaboratorType,
   EPermitApplicationStatus,
   EPermitBlockStatus,
+  EProjectGrantKind,
   ERequirementChangeAction,
   ERequirementType,
   ERevisionRequestType,
@@ -761,16 +762,10 @@ export const PermitApplicationModel = types.snapshotProcessor(
         return Array.from(self.projectGrantMap.values())
       },
       get grantedPeopleCount() {
-        return new Set(
-          Array.from(self.projectGrantMap.values())
-            .filter((grant) => grant.kind !== "invite")
-            .map((grant) => grant.projectMembershipId)
-        ).size
+        return new Set(Array.from(self.projectGrantMap.values()).map((grant) => grant.projectMembershipId)).size
       },
       grantsFor(membershipId: string) {
-        return Array.from(self.projectGrantMap.values()).filter(
-          (grant) => grant.projectMembershipId === membershipId && grant.kind !== "invite"
-        )
+        return Array.from(self.projectGrantMap.values()).filter((grant) => grant.projectMembershipId === membershipId)
       },
     }))
     .actions((self) => ({
@@ -892,7 +887,7 @@ export const PermitApplicationModel = types.snapshotProcessor(
       }),
       createProjectGrant: flow(function* (grant: {
         membershipId: string
-        kind: "block" | "application"
+        kind: EProjectGrantKind
         requirementBlockId?: string | null
       }) {
         const response = yield self.environment.api.createProjectGrant(self.id, grant)

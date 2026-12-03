@@ -178,6 +178,13 @@ const linkGenerators: Partial<Record<ENotificationActionType, LinkGenerator>> = 
     return showLink(`/projects/${permitProjectId}/meetings/${projectMeetingId}`)
   },
 
+  [ENotificationActionType.projectMeetingNoteAdded]: (notification) => {
+    const { permitProjectId, projectMeetingId, noteId } =
+      notification.objectData as IProjectMeetingNotificationObjectData
+    const hash = noteId ? `#note-${noteId}` : ""
+    return showLink(`/projects/${permitProjectId}/meetings/${projectMeetingId}${hash}`)
+  },
+
   [ENotificationActionType.releaseNotePublish]: (notification) => {
     const releaseNoteId = (notification.objectData as { releaseNoteId?: string })?.releaseNoteId
     if (!releaseNoteId) return []

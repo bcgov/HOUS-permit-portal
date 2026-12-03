@@ -28,6 +28,7 @@ import {
   EPermitApplicationStatus,
   EProjectAccess,
   EProjectContactDesignation,
+  EProjectGrantKind,
   EProjectMeetingStatus,
   EProjectMembershipStatus,
   EProjectState,
@@ -519,6 +520,7 @@ export interface INotification {
 export interface IProjectMeetingNotificationObjectData {
   permitProjectId: string
   projectMeetingId: string
+  noteId?: string
 }
 
 export interface ITemplateVersionUpdate {
@@ -693,9 +695,10 @@ export interface IPermitApplicationSearchFilters {
   query?: string
 }
 
-export interface IProjectPerson {
+export interface IProjectMembership {
   id: string
   userId: string | null
+  permitProjectId?: string | null
   name: string
   firstName?: string | null
   organization?: string | null
@@ -704,6 +707,7 @@ export interface IProjectPerson {
   contactDesignation: EProjectContactDesignation
   projectContactEmail?: string | null
   projectContactPhone?: string | null
+  useProfileContact?: boolean
   status: EProjectMembershipStatus
   canEditRoleTags: boolean
   allowInvite?: boolean
@@ -711,7 +715,7 @@ export interface IProjectPerson {
 
 export interface IProjectGrant {
   id: string
-  kind: "block" | "application" | "invite"
+  kind: EProjectGrantKind
   projectMembershipId: string
   permitApplicationId: string | null
   requirementBlockId: string | null
@@ -740,6 +744,7 @@ export interface IProjectInvitation {
   projectTitle: string
   invitedByName?: string | null
   status: EProjectMembershipStatus
+  contactDesignation?: EProjectContactDesignation
   alreadyMember?: boolean
 }
 

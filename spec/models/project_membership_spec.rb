@@ -169,6 +169,33 @@ RSpec.describe ProjectMembership, type: :model do
     expect(membership.reload.project_contact_phone).to eq("+12505551212")
   end
 
+  it "reads project contact from the profile when that option is saved" do
+    user =
+      create(
+        :user,
+        :submitter,
+        email: "first@example.com",
+        phone_number: "2505551212"
+      )
+    membership =
+      create(
+        :project_membership,
+        user: user,
+        use_profile_contact: true,
+        project_contact_email: "snapshot@example.com"
+      )
+
+    expect(membership.reload.use_profile_contact).to be true
+    expect(membership.project_contact_email).to be_nil
+    expect(membership.project_contact_phone).to be_nil
+    expect(membership.resolved_project_contact_email).to eq("first@example.com")
+
+    user.update_column(:email, "later@example.com")
+    user.reload
+
+    expect(membership.resolved_project_contact_email).to eq("later@example.com")
+  end
+
   it "rejects a project contact email that is not an email address" do
     membership = create(:project_membership)
 

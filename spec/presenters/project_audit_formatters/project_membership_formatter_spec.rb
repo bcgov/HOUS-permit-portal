@@ -142,6 +142,32 @@ RSpec.describe ProjectAuditFormatters::ProjectMembershipFormatter do
     )
   end
 
+  it "describes allowing and removing invite permission" do
+    gave =
+      membership_audit(
+        action: "update",
+        changes: {
+          "allow_invite" => [false, true],
+          "person_name" => "Blake Member"
+        }
+      )
+    removed =
+      membership_audit(
+        action: "update",
+        changes: {
+          "allow_invite" => [true, false],
+          "person_name" => "Blake Member"
+        }
+      )
+
+    expect(description_for(gave)).to eq(
+      "Ada Owner allowed Blake Member to invite people"
+    )
+    expect(description_for(removed)).to eq(
+      "Ada Owner removed Blake Member's permission to invite people"
+    )
+  end
+
   it "describes a member removed by someone else" do
     audit =
       membership_audit(

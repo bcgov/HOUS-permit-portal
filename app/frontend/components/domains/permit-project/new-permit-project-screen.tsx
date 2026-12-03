@@ -1,8 +1,8 @@
-import { Box, Button, Container, Flex, Heading, HStack, Text, VStack } from "@chakra-ui/react"
+import { Box, Button, Checkbox, Container, Flex, Heading, HStack, Text, VStack } from "@chakra-ui/react"
 import { CaretLeft, Info } from "@phosphor-icons/react"
 import { t } from "i18next"
 import { observer } from "mobx-react-lite"
-import React, { useEffect } from "react"
+import React, { useEffect, useState } from "react"
 import { Controller, FormProvider, useForm } from "react-hook-form"
 import { useNavigate } from "react-router-dom"
 import { useMst } from "../../../setup/root"
@@ -10,7 +10,8 @@ import { EFlashMessageStatus } from "../../../types/enums"
 import { ISiteOption } from "../../../types/types"
 import { CustomMessageBox } from "../../shared/base/custom-message-box"
 import { BackButton } from "../../shared/buttons/back-button"
-import { TextFormControl } from "../../shared/form/input-form-control"
+import { EmailFormControl } from "../../shared/form/email-form-control"
+import { PhoneFormControl, TextFormControl } from "../../shared/form/input-form-control"
 import { RouterLinkButton } from "../../shared/navigation/router-link-button"
 import { SitesSelect } from "../../shared/select/selectors/sites-select"
 import { Can } from "../../shared/user/can"
@@ -41,7 +42,9 @@ export const NewPermitProjectScreen = observer(() => {
     },
   })
 
-  const { handleSubmit, formState, control, watch } = formMethods
+  const { handleSubmit, formState, control, watch, getValues, setValue, clearErrors } = formMethods
+  const [manualContact, setManualContact] = useState({ email: "", phone: "" })
+  const [useProfileInfo, setUseProfileInfo] = useState(false)
   const { isSubmitting } = formState
   const navigate = useNavigate()
   const { isSandboxActive } = sandboxStore
@@ -59,10 +62,26 @@ export const NewPermitProjectScreen = observer(() => {
     }
   }, [jurisdictionId])
 
+  const handleUseProfileInfo = (checked: boolean) => {
+    setUseProfileInfo(checked)
+    if (checked) {
+      setManualContact({
+        email: getValues("projectContactEmail") ?? "",
+        phone: getValues("projectContactPhone") ?? "",
+      })
+      setValue("projectContactEmail", currentUser?.email ?? "")
+      setValue("projectContactPhone", currentUser?.phoneNumber ?? "")
+      clearErrors(["projectContactEmail", "projectContactPhone"])
+      return
+    }
+    setValue("projectContactEmail", manualContact.email)
+    setValue("projectContactPhone", manualContact.phone)
+  }
+
   const onSubmit = async (values: TCreatePermitProjectFormData) => {
     const projectContactEmail = values.projectContactEmail?.trim() ?? ""
     const projectContactPhone = values.projectContactPhone?.trim() ?? ""
-    if (!projectContactEmail && !projectContactPhone) {
+    if (!useProfileInfo && !projectContactEmail && !projectContactPhone) {
       formMethods.setError("projectContactEmail", { message: t("permitProject.new.contactRequired") })
       return
     }
@@ -73,8 +92,9 @@ export const NewPermitProjectScreen = observer(() => {
       fullAddress: values.site?.label,
       pid: values.pid,
       jurisdictionId: values.jurisdictionId,
-      projectContactEmail,
-      projectContactPhone,
+      projectContactEmail: useProfileInfo ? "" : projectContactEmail,
+      projectContactPhone: useProfileInfo ? "" : projectContactPhone,
+      useProfileContact: useProfileInfo,
       ...(!values.pid && siteCoordinates?.length >= 2
         ? { longitude: siteCoordinates[0], latitude: siteCoordinates[1] }
         : {}),
@@ -121,15 +141,20 @@ export const NewPermitProjectScreen = observer(() => {
                 {t("permitProject.new.contactHeading")}
               </Heading>
               <Text>{t("permitProject.new.contactDescription")}</Text>
-              <TextFormControl
+              <EmailFormControl
                 fieldName="projectContactEmail"
                 label={t("permitProject.people.personalDetailsFields.email")}
-                inputProps={{ type: "email" }}
+                validate
+                inputProps={{ isDisabled: useProfileInfo }}
               />
-              <TextFormControl
+              <PhoneFormControl
                 fieldName="projectContactPhone"
                 label={t("permitProject.people.personalDetailsFields.phone")}
+                inputProps={{ isDisabled: useProfileInfo }}
               />
+              <Checkbox isChecked={useProfileInfo} onChange={(event) => handleUseProfileInfo(event.target.checked)}>
+                {t("permitProject.people.shareContactUseProfile")}
+              </Checkbox>
             </Flex>
 
             <Flex direction="column" gap={2}>

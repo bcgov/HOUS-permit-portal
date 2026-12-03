@@ -15,7 +15,10 @@ class Api::CollaboratorsController < Api::ApplicationController
                    nil,
                    {
                      meta: page_meta(@collaborator_search),
-                     blueprint: CollaboratorBlueprint
+                     blueprint: CollaboratorBlueprint,
+                     blueprint_opts: {
+                       current_user: current_user
+                     }
                    }
   end
 

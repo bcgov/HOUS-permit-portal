@@ -26,6 +26,11 @@ class Api::ProjectMeetings::NotesController < Api::ApplicationController
     note = @project_meeting.notes.build(note_params.merge(user: current_user))
 
     if note.save
+      NotificationService.publish_project_meeting_note_added_event(
+        @project_meeting,
+        note
+      )
+
       render_success note,
                      "note.create_success",
                      {

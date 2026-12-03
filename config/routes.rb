@@ -291,9 +291,6 @@ Rails.application.routes.draw do
         post "search", on: :collection, to: "permit_projects/memberships#index"
         post :reinvite, on: :member
         patch :share_contact_details, on: :member
-        resources :project_grants,
-                  only: %i[create destroy],
-                  controller: "project_grants"
       end
 
       resources :project_meetings, path: "meetings", only: %i[create update] do

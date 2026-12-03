@@ -568,7 +568,7 @@ const AppRoutes = observer(() => {
   const eulaAccepted = currentUser ? currentUser.eulaAccepted : false
   const isSuperAdmin = currentUser ? currentUser.isSuperAdmin : false
   const isUnconfirmed = currentUser ? currentUser.isUnconfirmed : false
-  const mustAcceptEula = loggedIn && !currentUser.eulaAccepted && !currentUser.isSuperAdmin
+  const mustAcceptEula = loggedIn && !eulaAccepted && !isSuperAdmin
   const qaModeEnabled = import.meta.env.VITE_QA_MODE === "true"
 
   useEffect(() => {
@@ -950,7 +950,7 @@ const AppRoutes = observer(() => {
         <Route
           element={
             <ProtectedRoute
-              isAllowed={loggedIn && currentUser.isSuperAdmin && !isUnconfirmed}
+              isAllowed={loggedIn && isSuperAdmin && !isUnconfirmed}
               redirectPath={loggedIn && "/not-found"}
             />
           }

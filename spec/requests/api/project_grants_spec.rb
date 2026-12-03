@@ -662,10 +662,8 @@ RSpec.describe "project grants", type: :request do
     end
   end
 
-  describe "an invite grant" do
-    before do
-      create(:project_grant, :invite, project_membership: expanded_membership)
-    end
+  describe "an Expanded member with allow_invite" do
+    before { expanded_membership.update!(allow_invite: true) }
 
     it "lets Expanded invite below Full, and keeps the invited email on re-send" do
       sign_in expanded_user
@@ -764,37 +762,6 @@ RSpec.describe "project grants", type: :request do
            headers: headers,
            as: :json
       expect(response).to have_http_status(:forbidden)
-    end
-
-    it "lets Full create the invite grant and denies Expanded creating one" do
-      expanded_membership.project_grants.destroy_all
-      other_expanded =
-        create(
-          :project_membership,
-          permit_project: project,
-          user: create(:user, :submitter),
-          access: :expanded
-        )
-      sign_in expanded_user
-
-      post "/api/permit_projects/#{project.id}/memberships/#{other_expanded.id}/project_grants",
-           headers: headers,
-           as: :json
-      expect(response).to have_http_status(:forbidden)
-
-      sign_in owner
-      expect {
-        post "/api/permit_projects/#{project.id}/memberships/#{other_expanded.id}/project_grants",
-             headers: headers,
-             as: :json
-      }.not_to have_enqueued_mail(PermitHubMailer, :notify_project_grant)
-
-      expect(response).to have_http_status(:created)
-      expect(other_expanded.project_grants.invite).to exist
-
-      delete "/api/permit_projects/#{project.id}/memberships/#{other_expanded.id}/project_grants/#{other_expanded.project_grants.invite.pick(:id)}",
-             headers: headers
-      expect(response).to have_http_status(:no_content)
     end
   end
 

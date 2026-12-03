@@ -414,7 +414,8 @@ class Api::PermitApplicationsController < Api::ApplicationController
                      {
                        blueprint: PermitCollaborationBlueprint,
                        blueprint_opts: {
-                         view: :base
+                         view: :base,
+                         current_user: current_user
                        }
                      }
     rescue PermitCollaborationError => e
@@ -694,7 +695,7 @@ class Api::PermitApplicationsController < Api::ApplicationController
   def supporting_documents_within_block_grant?
     @permit_application.supporting_documents_within_block_grant?(
       current_user,
-      fulfillment_document_attributes
+      supporting_documents_attributes
     )
   end
 
@@ -741,7 +742,7 @@ class Api::PermitApplicationsController < Api::ApplicationController
   end
 
   def fulfillment_upload?
-    fulfillment_document_attributes.any? do |attrs|
+    supporting_documents_attributes.any? do |attrs|
       attrs[:revision_request_id].present? ||
         attrs["revision_request_id"].present?
     end
@@ -755,7 +756,7 @@ class Api::PermitApplicationsController < Api::ApplicationController
       return false
     end
 
-    fulfillment_document_attributes.all? do |attrs|
+    supporting_documents_attributes.all? do |attrs|
       request_id = attrs[:revision_request_id] || attrs["revision_request_id"]
       document_id = attrs[:id] || attrs["id"]
       request_id.to_s == request.id.to_s &&
@@ -768,7 +769,7 @@ class Api::PermitApplicationsController < Api::ApplicationController
 
   def fulfillment_revision_request
     request_id =
-      fulfillment_document_attributes
+      supporting_documents_attributes
         .filter_map do |attrs|
           attrs[:revision_request_id] || attrs["revision_request_id"]
         end
@@ -780,7 +781,7 @@ class Api::PermitApplicationsController < Api::ApplicationController
     )
   end
 
-  def fulfillment_document_attributes
+  def supporting_documents_attributes
     Array(params.dig(:permit_application, :supporting_documents_attributes))
   end
 

@@ -12,6 +12,7 @@ class ProjectMembership < ApplicationRecord
             invitation_sent_at
             access
             contact_designation
+            allow_invite
             invited_first_name
             invited_last_name
           ],
@@ -43,6 +44,7 @@ class ProjectMembership < ApplicationRecord
 
   before_validation :normalize_invited_fields
   before_validation :normalize_project_contact_fields
+  before_validation :clear_new_allow_invite_unless_expanded
 
   validates :user_id, uniqueness: { scope: :permit_project_id }, allow_nil: true
   validates :invited_first_name,
@@ -108,8 +110,15 @@ class ProjectMembership < ApplicationRecord
       name: display_name,
       permit_project_id: permit_project_id,
       access: access,
+      # Enum integer so the column sorts limited, expanded, full.
+      access_sort: self.class.accesses[access],
       role_tags: role_list.to_a,
-      created_at: created_at
+      role_sort: role_list.to_a.join(", "),
+      created_at: created_at,
+      active: active?,
+      # Epoch seconds. 0 when there is no invite, so status sort can tell
+      # pending from expired without a stored status string.
+      invitation_sent_at_seconds: invitation_sent_at&.to_i || 0
     }
   end
 
@@ -128,7 +137,38 @@ class ProjectMembership < ApplicationRecord
     destroy!
   end
 
+  # A profile reference is read from the account at use time. The columns
+  # stay empty so a later profile change is what callers see.
+  def using_profile_contact?
+    has_attribute?(:use_profile_contact) && use_profile_contact
+  end
+
+  def resolved_project_contact_email
+    using_profile_contact? ? user&.email : project_contact_email
+  end
+
+  def resolved_project_contact_phone
+    using_profile_contact? ? user&.phone_number : project_contact_phone
+  end
+
+  def project_contact_provided?
+    if using_profile_contact?
+      user&.email.present? || user&.phone_number.present?
+    else
+      project_contact_email.present? || project_contact_phone.present?
+    end
+  end
+
   private
+
+  # Turning the flag on requires Expanded. A demotion that does not send the
+  # key leaves a stored true, so promoting back to Expanded restores it.
+  def clear_new_allow_invite_unless_expanded
+    return unless will_save_change_to_allow_invite? && allow_invite
+    return if expanded?
+
+    self.allow_invite = false
+  end
 
   def normalize_invited_fields
     self.invited_email = invited_email&.strip&.downcase
@@ -138,6 +178,12 @@ class ProjectMembership < ApplicationRecord
 
   def normalize_project_contact_fields
     return unless has_attribute?(:project_contact_email)
+
+    if using_profile_contact?
+      self.project_contact_email = nil
+      self.project_contact_phone = nil
+      return
+    end
 
     self.project_contact_email =
       project_contact_email.to_s.strip.downcase.presence
@@ -156,10 +202,6 @@ class ProjectMembership < ApplicationRecord
     return if active? && project_contact_provided?
 
     errors.add(:contact_designation, :shared_contact_required)
-  end
-
-  def project_contact_provided?
-    project_contact_email.present? || project_contact_phone.present?
   end
 
   def unique_pending_or_active_invited_email

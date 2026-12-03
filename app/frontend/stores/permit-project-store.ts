@@ -277,6 +277,7 @@ export const PermitProjectStoreModel = types
       longitude?: number
       projectContactEmail?: string
       projectContactPhone?: string
+      useProfileContact?: boolean
     }) {
       const response = yield self.environment.api.createPermitProject(projectData)
       if (response.ok && response.data?.data) {

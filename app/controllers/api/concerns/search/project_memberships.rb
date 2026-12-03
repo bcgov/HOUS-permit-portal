@@ -1,6 +1,21 @@
 module Api::Concerns::Search::ProjectMemberships
   extend ActiveSupport::Concern
 
+  # Pending becomes expired after INVITATION_EXPIRY with no write, so status
+  # cannot be stored on the document.
+  STATUS_SORT_SCRIPT =
+    "if (doc['active'].size() == 0 || !doc['active'].value) { " \
+      "if (doc['invitation_sent_at_seconds'].size() > 0 && " \
+      "doc['invitation_sent_at_seconds'].value > 0 && " \
+      "doc['invitation_sent_at_seconds'].value < params.expired_before) { " \
+      "return 'expired'; } return 'pending'; } return 'active';".freeze
+
+  SORT_FIELDS = {
+    "name" => "name",
+    "role" => "role_sort",
+    "access" => "access_sort"
+  }.freeze
+
   def perform_project_membership_search
     @project_membership_search =
       ProjectMembership.search(
@@ -8,12 +23,7 @@ module Api::Concerns::Search::ProjectMemberships
         where: membership_where,
         match: :word_start,
         fields: [{ name: :word_start }],
-        order: {
-          created_at: {
-            order: :asc,
-            unmapped_type: "long"
-          }
-        },
+        order: membership_order,
         page: people_page,
         per_page: people_per_page,
         includes: [:user]
@@ -42,8 +52,38 @@ module Api::Concerns::Search::ProjectMemberships
       filters: {
         access: [],
         role_tags: []
-      }
+      },
+      sort: %i[field direction]
     )
+  end
+
+  def membership_order
+    sort = project_membership_search_params[:sort]
+    direction = sort&.dig(:direction).to_s
+    return default_membership_order unless %w[asc desc].include?(direction)
+
+    if sort[:field] == "status"
+      {
+        _script: {
+          type: "string",
+          script: {
+            source: STATUS_SORT_SCRIPT,
+            params: {
+              expired_before: ProjectMembership::INVITATION_EXPIRY.ago.to_i
+            }
+          },
+          order: direction
+        }
+      }
+    elsif (field = SORT_FIELDS[sort[:field]])
+      { field => { order: direction, unmapped_type: "long" } }
+    else
+      default_membership_order
+    end
+  end
+
+  def default_membership_order
+    { created_at: { order: :asc, unmapped_type: "long" } }
   end
 
   def people_query

@@ -541,6 +541,7 @@ RSpec.describe "Api::PermitProjects", type: :request do
         "id" => owner.id,
         "name" => owner.name
       )
+      expect(json_response["data"].first["can_open"]).to be true
       expect(json_response["data"].first["created_by"]).not_to have_key("email")
     end
 

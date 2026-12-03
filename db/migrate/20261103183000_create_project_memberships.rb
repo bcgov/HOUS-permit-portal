@@ -9,6 +9,7 @@ class CreateProjectMemberships < ActiveRecord::Migration[7.2]
       t.integer :access, null: false, default: 0
       # contact_designation: none=0, primary=1, alternate=2
       t.integer :contact_designation, null: false, default: 0
+      t.boolean :allow_invite, null: false, default: false
       t.timestamps
     end
 

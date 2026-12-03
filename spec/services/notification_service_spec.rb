@@ -1438,7 +1438,7 @@ RSpec.describe NotificationService do
       }.to have_enqueued_mail(
         PermitHubMailer,
         :notify_project_meeting_scheduled
-      ).with(meeting)
+      ).with(meeting, meeting.requested_by)
 
       expect(NotificationPushJob).to have_received(:perform_async) do |payload|
         expect(payload.keys).to contain_exactly(meeting.requested_by.id)
@@ -1490,7 +1490,7 @@ RSpec.describe NotificationService do
       }.to have_enqueued_mail(
         PermitHubMailer,
         :notify_project_meeting_rescheduled
-      ).with(meeting)
+      ).with(meeting, meeting.requested_by)
 
       expect(NotificationPushJob).to have_received(:perform_async) do |payload|
         expect(payload.keys).to contain_exactly(meeting.requested_by.id)
@@ -1520,6 +1520,137 @@ RSpec.describe NotificationService do
         PermitHubMailer,
         :notify_project_meeting_rescheduled_to_jurisdiction
       ).with(meeting, "meetings@example.com")
+    end
+  end
+
+  describe ".publish_project_meeting_note_added_event" do
+    let(:project) { create(:permit_project) }
+    let(:creator) { create(:user, :submitter) }
+    let(:alternate) { create(:user, :submitter) }
+    let(:author) { create(:user, :reviewer) }
+    let(:meeting) do
+      create(
+        :project_meeting,
+        :open,
+        permit_project: project,
+        requested_by: creator
+      )
+    end
+    let(:note) do
+      create(
+        :note,
+        noteable: meeting,
+        user: author,
+        body: "<p>Please review the setback.</p>"
+      )
+    end
+
+    before do
+      create(
+        :project_membership,
+        permit_project: project,
+        user: alternate,
+        contact_designation: :alternate
+      )
+      create(
+        :project_membership,
+        :pending_invitation,
+        permit_project: project,
+        contact_designation: :alternate
+      )
+      allow(NotificationPushJob).to receive(:perform_async)
+    end
+
+    it "notifies primary and alternate contacts and the meeting creator once each" do
+      expect {
+        described_class.publish_project_meeting_note_added_event(meeting, note)
+      }.to have_enqueued_mail(
+        PermitHubMailer,
+        :notify_project_meeting_note_added
+      ).with(meeting, note, project.owner).and have_enqueued_mail(
+              PermitHubMailer,
+              :notify_project_meeting_note_added
+            ).with(meeting, note, alternate).and have_enqueued_mail(
+                    PermitHubMailer,
+                    :notify_project_meeting_note_added
+                  ).with(meeting, note, creator)
+
+      expect(NotificationPushJob).to have_received(:perform_async).once
+      expect(NotificationPushJob).to have_received(:perform_async) do |payload|
+        expect(payload.keys).to contain_exactly(
+          project.owner.id,
+          alternate.id,
+          creator.id
+        )
+        data = payload[creator.id]
+        expect(data["action_type"]).to eq(
+          Constants::NotificationActionTypes::PROJECT_MEETING_NOTE_ADDED
+        )
+        expect(data["action_text"]).to include(
+          project.jurisdiction.qualified_name,
+          project.number
+        )
+        expect(data["object_data"]).to eq(
+          "permit_project_id" => project.id,
+          "project_meeting_id" => meeting.id,
+          "note_id" => note.id
+        )
+      end
+    end
+
+    it "notifies a creator who is already the primary contact only once" do
+      meeting.update!(requested_by: project.owner)
+
+      expect {
+        described_class.publish_project_meeting_note_added_event(meeting, note)
+      }.to have_enqueued_mail(
+        PermitHubMailer,
+        :notify_project_meeting_note_added
+      ).exactly(2).times
+
+      expect(NotificationPushJob).to have_received(:perform_async) do |payload|
+        expect(payload.keys).to contain_exactly(project.owner.id, alternate.id)
+      end
+    end
+
+    it "skips the note author" do
+      note.update!(user: alternate)
+
+      expect {
+        described_class.publish_project_meeting_note_added_event(meeting, note)
+      }.to have_enqueued_mail(
+        PermitHubMailer,
+        :notify_project_meeting_note_added
+      ).exactly(2).times
+
+      expect(NotificationPushJob).to have_received(:perform_async) do |payload|
+        expect(payload.keys).to contain_exactly(project.owner.id, creator.id)
+      end
+    end
+
+    it "drops a channel when that preference is off and skips a user with no preference" do
+      project.owner.preference.update!(
+        enable_email_project_meeting_note_added_notification: false
+      )
+      alternate.preference.update!(
+        enable_in_app_project_meeting_note_added_notification: false
+      )
+      creator.preference.destroy!
+      creator.reload
+
+      expect {
+        described_class.publish_project_meeting_note_added_event(meeting, note)
+      }.to have_enqueued_mail(
+        PermitHubMailer,
+        :notify_project_meeting_note_added
+      ).with(meeting, note, alternate).and have_enqueued_mail(
+              PermitHubMailer,
+              :notify_project_meeting_note_added
+            ).exactly(1).times
+
+      expect(NotificationPushJob).to have_received(:perform_async) do |payload|
+        expect(payload.keys).to contain_exactly(project.owner.id)
+      end
     end
   end
 end

@@ -2,8 +2,8 @@ import { cast, flow, Instance, types } from "mobx-state-tree"
 import { createSearchModel } from "../lib/create-search-model"
 import { withEnvironment } from "../lib/with-environment"
 import { withRootStore } from "../lib/with-root-store"
-import { EProjectAccess, EProjectContactDesignation } from "../types/enums"
-import { IAcceptedProjectInvitation, IProjectInvitation, IProjectPerson, TSearchParams } from "../types/types"
+import { EProjectAccess, EProjectContactDesignation, EProjectMembershipSortFields } from "../types/enums"
+import { IAcceptedProjectInvitation, IProjectInvitation, IProjectMembership, TSearchParams } from "../types/types"
 import { setQueryParam } from "../utils/utility-functions"
 
 const isProjectAccess = (value: string): value is EProjectAccess =>
@@ -17,14 +17,15 @@ interface IProjectPeopleFilters {
 export const ProjectPeopleStoreModel = types
   .compose(
     types.model("ProjectPeopleStore", {
-      tablePeople: types.array(types.frozen<IProjectPerson>()),
+      tablePeople: types.array(types.frozen<IProjectMembership>()),
+      currentUserMembership: types.maybeNull(types.frozen<IProjectMembership>()),
       accessFilter: types.optional(types.array(types.string), []),
       roleFilter: types.optional(types.array(types.string), []),
       roleTags: types.optional(types.array(types.string), []),
       primaryContactName: types.maybeNull(types.string),
       alternateContactNames: types.optional(types.array(types.string), []),
     }),
-    createSearchModel<never>("searchProjectPeople", "setProjectPeopleFilters")
+    createSearchModel<EProjectMembershipSortFields>("searchProjectPeople", "setProjectPeopleFilters")
   )
   .extend(withEnvironment())
   .extend(withRootStore())
@@ -54,19 +55,25 @@ export const ProjectPeopleStoreModel = types
       const permitProjectId = self.rootStore.permitProjectStore.currentPermitProject?.id
       if (!permitProjectId) return false
 
-      const searchParams = {
+      if (self.currentUserMembership?.permitProjectId !== permitProjectId) {
+        self.currentUserMembership = null
+      }
+
+      const searchParams: TSearchParams<EProjectMembershipSortFields, IProjectPeopleFilters> = {
         query: self.query,
+        sort: self.sort,
         page: opts?.page ?? self.currentPage,
         perPage: opts?.countPerPage ?? self.countPerPage,
         filters: {
           access: self.accessFilter.slice(),
           roleTags: self.roleFilter.slice(),
         },
-      } as TSearchParams<never, IProjectPeopleFilters>
+      }
 
       const response = yield self.environment.api.fetchPermitProjectMemberships(permitProjectId, searchParams)
       if (response.ok) {
         self.tablePeople = cast(response.data?.data ?? [])
+        self.currentUserMembership = response.data?.meta?.currentUserMembership ?? null
         self.roleTags = cast(response.data?.meta?.roleTags ?? [])
         self.primaryContactName = response.data?.meta?.primaryContactName ?? null
         self.alternateContactNames = cast(response.data?.meta?.alternateContactNames ?? [])
@@ -81,6 +88,7 @@ export const ProjectPeopleStoreModel = types
       roleTags?: string[]
       access?: EProjectAccess
       allowInvite?: boolean
+      contactDesignation?: EProjectContactDesignation
     }) {
       const permitProjectId = self.rootStore.permitProjectStore.currentPermitProject?.id
       if (!permitProjectId) return null
@@ -88,7 +96,7 @@ export const ProjectPeopleStoreModel = types
       const response = yield self.environment.api.createPermitProjectMembership(permitProjectId, params)
       if (!response.ok || !response.data?.data) return null
 
-      const created: IProjectPerson = response.data.data
+      const created: IProjectMembership = response.data.data
       yield self.search()
       return created
     }),
@@ -99,7 +107,7 @@ export const ProjectPeopleStoreModel = types
       const response = yield self.environment.api.reinvitePermitProjectMembership(permitProjectId, membershipId)
       if (!response.ok || !response.data?.data) return null
 
-      const updated: IProjectPerson = response.data.data
+      const updated: IProjectMembership = response.data.data
       yield self.search()
       return updated
     }),
@@ -118,11 +126,12 @@ export const ProjectPeopleStoreModel = types
       const response = yield self.environment.api.updatePermitProjectMembership(permitProjectId, membershipId, params)
       if (!response.ok || !response.data?.data) return null
 
-      const updated: IProjectPerson = response.data.data
+      const updated: IProjectMembership = response.data.data
       yield self.search()
-      if (!self.tablePeople.some((person) => person.id === updated.id)) return null
-
-      self.tablePeople = cast(self.tablePeople.map((person) => (person.id === updated.id ? updated : person)))
+      if (self.tablePeople.some((person) => person.id === updated.id)) {
+        self.tablePeople = cast(self.tablePeople.map((person) => (person.id === updated.id ? updated : person)))
+      }
+      if (self.currentUserMembership?.id === updated.id) self.currentUserMembership = updated
       return updated
     }),
     destroyProjectPerson: flow(function* (membershipId: string) {
@@ -133,9 +142,10 @@ export const ProjectPeopleStoreModel = types
       if (!response.ok) return false
 
       const currentUserId = self.rootStore.userStore.currentUser?.id
-      const leftProject = self.tablePeople.some(
-        (person) => person.id === membershipId && person.userId && person.userId === currentUserId
-      )
+      const known =
+        self.tablePeople.find((person) => person.id === membershipId) ??
+        (self.currentUserMembership?.id === membershipId ? self.currentUserMembership : null)
+      const leftProject = Boolean(known?.userId && known.userId === currentUserId)
       // The people list is project show?, which this user no longer passes.
       if (leftProject) return true
 
@@ -157,7 +167,11 @@ export const ProjectPeopleStoreModel = types
     }),
     shareProjectContactDetails: flow(function* (
       membershipId: string,
-      params: { projectContactEmail?: string; projectContactPhone?: string },
+      params: {
+        projectContactEmail?: string
+        projectContactPhone?: string
+        useProfileContact?: boolean
+      },
       permitProjectId?: string
     ) {
       const projectId = permitProjectId ?? self.rootStore.permitProjectStore.currentPermitProject?.id
@@ -166,10 +180,11 @@ export const ProjectPeopleStoreModel = types
       const response = yield self.environment.api.shareProjectContactDetails(projectId, membershipId, params)
       if (!response.ok || !response.data?.data) return null
 
-      const updated: IProjectPerson = response.data.data
+      const updated: IProjectMembership = response.data.data
       if (self.tablePeople.some((person) => person.id === updated.id)) {
         self.tablePeople = cast(self.tablePeople.map((person) => (person.id === updated.id ? updated : person)))
       }
+      if (self.currentUserMembership?.id === updated.id) self.currentUserMembership = updated
       return updated
     }),
     declineProjectInvitation: flow(function* (token: string) {

@@ -17,7 +17,11 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
                    {
                      blueprint: ProjectMembershipBlueprint,
                      blueprint_opts: membership_blueprint_opts,
-                     meta: project_people_meta
+                     meta:
+                       project_people_meta.merge(
+                         current_user_membership:
+                           current_user_membership_payload
+                       )
                    }
   end
 
@@ -27,30 +31,25 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
         invited_first_name: create_membership_params[:first_name],
         invited_last_name: create_membership_params[:last_name],
         invited_email: create_membership_params[:email],
-        contact_designation: :none,
+        contact_designation:
+          create_membership_params[:contact_designation].presence || :none,
         access: create_membership_params[:access].presence || :limited,
         role_tags: create_membership_params[:role_tags] || []
       )
+    if create_membership_params.key?(:allow_invite)
+      @membership.allow_invite = create_membership_params[:allow_invite]
+    end
     raw_token = issue_invitation!(@membership)
     authorize @membership
 
-    grant_error = nil
-    ProjectMembership.transaction do
-      raise ActiveRecord::Rollback unless @membership.save
-
-      grant_error = create_requested_invite_grant
-      raise ActiveRecord::Rollback if grant_error
-    end
-
-    if grant_error || !ProjectMembership.exists?(@membership.id)
+    unless @membership.save
       return(
         render_error(
           "project_membership.create_error",
           {
             status: :unprocessable_content,
             message_opts: {
-              error_message:
-                grant_error || @membership.errors.full_messages.join(", ")
+              error_message: @membership.errors.full_messages.join(", ")
             },
             log_args: {
               errors: @membership.errors.full_messages
@@ -145,25 +144,14 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
   def update
     authorize @membership, update_query
 
-    saved = false
-    grant_error = nil
-    ProjectMembership.transaction do
-      saved = @membership.update(membership_params)
-      raise ActiveRecord::Rollback unless saved
-
-      grant_error = sync_invite_grant
-      raise ActiveRecord::Rollback if grant_error
-    end
-
-    if grant_error || !saved
+    unless @membership.update(membership_params)
       return(
         render_error(
           "project_membership.update_error",
           {
             status: :unprocessable_content,
             message_opts: {
-              error_message:
-                grant_error || @membership.errors.full_messages.join(", ")
+              error_message: @membership.errors.full_messages.join(", ")
             },
             log_args: {
               errors: @membership.errors.full_messages,
@@ -219,50 +207,29 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
     { project_access: project_access }
   end
 
-  # Role tags are a lower bar than access and contact designation.
+  # The people table is paged. This is the signed-in member even when their
+  # row is on another page or hidden by the current filters.
+  def current_user_membership_payload
+    membership =
+      @permit_project
+        .project_memberships
+        .includes(:user)
+        .find_by(user_id: current_user.id)
+    return unless membership
+
+    ProjectMembershipBlueprint.render_as_hash(
+      membership,
+      project_access: project_access
+    )
+  end
+
+  # Role tags are a lower bar than access, contact designation, and allow_invite.
   def update_query
     standing =
       membership_params.key?(:access) ||
-        membership_params.key?(:contact_designation) || allow_invite_requested?
+        membership_params.key?(:contact_designation) ||
+        membership_params.key?(:allow_invite)
     standing ? :update_standing? : :update_role_tags?
-  end
-
-  # The invitation already authorized this actor to invite. The grant rides
-  # along when they say yes. Changing it later is standing (Full).
-  def create_requested_invite_grant
-    return unless allow_invite_param
-    return unless @membership.expanded?
-
-    grant = @membership.project_grants.create(kind: :invite)
-    return if grant.persisted?
-
-    grant.errors.full_messages.join(", ")
-  end
-
-  def sync_invite_grant
-    return unless allow_invite_requested?
-    return unless @membership.expanded?
-
-    if allow_invite_param
-      return if @membership.project_grants.invite.exists?
-
-      grant = @membership.project_grants.create(kind: :invite)
-      return if grant.persisted?
-
-      grant.errors.full_messages.join(", ")
-    else
-      @membership.project_grants.invite.destroy_all
-      nil
-    end
-  end
-
-  def allow_invite_requested?
-    params[:membership].respond_to?(:key?) &&
-      params[:membership].key?(:allow_invite)
-  end
-
-  def allow_invite_param
-    ActiveModel::Type::Boolean.new.cast(params.dig(:membership, :allow_invite))
   end
 
   def create_membership_params
@@ -271,6 +238,8 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
       :last_name,
       :email,
       :access,
+      :allow_invite,
+      :contact_designation,
       role_tags: []
     )
   end
@@ -278,7 +247,8 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
   def contact_detail_params
     params.require(:membership).permit(
       :project_contact_email,
-      :project_contact_phone
+      :project_contact_phone,
+      :use_profile_contact
     )
   end
 
@@ -311,6 +281,7 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
     params.require(:membership).permit(
       :contact_designation,
       :access,
+      :allow_invite,
       role_tags: []
     )
   end

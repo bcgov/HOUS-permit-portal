@@ -217,6 +217,8 @@ export interface IPreference {
   enableEmailProjectMeetingScheduledNotification: boolean
   enableInAppProjectMeetingRescheduledNotification: boolean
   enableEmailProjectMeetingRescheduledNotification: boolean
+  enableInAppProjectMeetingNoteAddedNotification: boolean
+  enableEmailProjectMeetingNoteAddedNotification: boolean
   enableInAppPreCheckSubmittedNotification: boolean
   enableEmailPreCheckSubmittedNotification: boolean
   enableInAppPreCheckCompletedNotification: boolean

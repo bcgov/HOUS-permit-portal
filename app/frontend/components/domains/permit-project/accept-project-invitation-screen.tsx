@@ -1,31 +1,24 @@
-import {
-  Avatar,
-  Box,
-  Button,
-  Divider,
-  Flex,
-  FormControl,
-  FormErrorMessage,
-  FormLabel,
-  Heading,
-  HStack,
-  Input,
-  Text,
-  VStack,
-} from "@chakra-ui/react"
+import { Avatar, Box, Button, Divider, Flex, Heading, HStack, Text, VStack } from "@chakra-ui/react"
 import { observer } from "mobx-react-lite"
 import React, { useEffect, useState } from "react"
+import { FormProvider, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 import { useMst } from "../../../setup/root"
-import { EFlashMessageStatus, EProjectMembershipStatus } from "../../../types/enums"
+import { EFlashMessageStatus, EProjectContactDesignation, EProjectMembershipStatus } from "../../../types/enums"
 import { IAcceptedProjectInvitation, IProjectInvitation } from "../../../types/types"
 import { CustomMessageBox } from "../../shared/base/custom-message-box"
 import { SharedSpinner } from "../../shared/base/shared-spinner"
 import { CenterContainer } from "../../shared/containers/center-container"
+import { EmailFormControl } from "../../shared/form/email-form-control"
+import { PhoneFormControl } from "../../shared/form/input-form-control"
 import { RouterLinkButton } from "../../shared/navigation/router-link-button"
+import { ContactSourceChoice } from "./contact-source-choice"
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+type TShareContactForm = {
+  projectContactEmail: string
+  projectContactPhone: string
+}
 
 export const AcceptProjectInvitationScreen = observer(() => {
   const { t } = useTranslation()
@@ -38,11 +31,13 @@ export const AcceptProjectInvitationScreen = observer(() => {
 
   const [invitation, setInvitation] = useState<IProjectInvitation | null>(null)
   const [accepted, setAccepted] = useState<IAcceptedProjectInvitation | null>(null)
-  const [contactEmail, setContactEmail] = useState("")
-  const [contactPhone, setContactPhone] = useState("")
-  const [contactError, setContactError] = useState<string | null>(null)
+  const [useProfileInfo, setUseProfileInfo] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const formMethods = useForm<TShareContactForm>({
+    defaultValues: { projectContactEmail: "", projectContactPhone: "" },
+  })
+  const { clearErrors, handleSubmit } = formMethods
 
   useEffect(() => {
     let isMounted = true
@@ -122,16 +117,16 @@ export const AcceptProjectInvitationScreen = observer(() => {
     if (accepted) finish(accepted)
   }
 
-  const handleContinueContact = async () => {
+  const handleUseProfileInfo = (useProfile: boolean) => {
+    setUseProfileInfo(useProfile)
+    if (useProfile) clearErrors()
+  }
+
+  const handleContinueContact = async (values: TShareContactForm) => {
     if (!accepted) return
-    const email = contactEmail.trim()
-    const phone = contactPhone.trim()
-    if (email && !EMAIL_PATTERN.test(email)) {
-      setContactError(t("permitProject.people.shareContactEmailInvalid"))
-      return
-    }
-    setContactError(null)
-    if (!email && !phone) {
+    const email = values.projectContactEmail?.trim() ?? ""
+    const phone = values.projectContactPhone?.trim() ?? ""
+    if (!useProfileInfo && !email && !phone) {
       finish(accepted)
       return
     }
@@ -139,12 +134,20 @@ export const AcceptProjectInvitationScreen = observer(() => {
     setIsSubmitting(true)
     const saved = await shareProjectContactDetails(
       accepted.membershipId,
-      { projectContactEmail: email, projectContactPhone: phone },
+      {
+        projectContactEmail: useProfileInfo ? "" : email,
+        projectContactPhone: useProfileInfo ? "" : phone,
+        useProfileContact: useProfileInfo,
+      },
       accepted.permitProjectId
     )
     setIsSubmitting(false)
     if (saved) finish(accepted)
   }
+
+  const designatedContact =
+    invitation.contactDesignation === EProjectContactDesignation.primary ||
+    invitation.contactDesignation === EProjectContactDesignation.alternate
 
   if (accepted) {
     return (
@@ -153,34 +156,52 @@ export const AcceptProjectInvitationScreen = observer(() => {
           <Heading as="h1" fontSize="32px" mb={4}>
             {t("permitProject.people.shareContactTitle")}
           </Heading>
-          <Text fontSize="lg" color="text.secondary" lineHeight="1.68" mb={3}>
-            {t("permitProject.people.shareContactIntro")}
-          </Text>
+          {designatedContact ? (
+            <CustomMessageBox status={EFlashMessageStatus.warning} mb={3}>
+              <Text as="div" fontSize="md">
+                {t("permitProject.people.contactDetailsMissingSelf")}
+              </Text>
+            </CustomMessageBox>
+          ) : (
+            <Text fontSize="lg" color="text.secondary" lineHeight="1.68" mb={3}>
+              {t("permitProject.people.shareContactIntro")}
+            </Text>
+          )}
           <Text fontSize="lg" color="text.secondary" lineHeight="1.68" mb={5}>
             {t("permitProject.people.shareContactOptional")}
           </Text>
-          <FormControl isInvalid={!!contactError} maxW="440px" mb={4}>
-            <FormLabel fontWeight="bold">{t("permitProject.people.personalDetailsFields.email")}</FormLabel>
-            <Input
-              type="email"
-              value={contactEmail}
-              bg="greys.white"
-              onChange={(event) => setContactEmail(event.target.value)}
-            />
-            <FormErrorMessage>{contactError}</FormErrorMessage>
-          </FormControl>
-          <FormControl maxW="440px" mb={5}>
-            <FormLabel fontWeight="bold">{t("permitProject.people.personalDetailsFields.phone")}</FormLabel>
-            <Input value={contactPhone} bg="greys.white" onChange={(event) => setContactPhone(event.target.value)} />
-          </FormControl>
-          <HStack spacing={4}>
-            <Button variant="secondary" onClick={handleSkipContact} isDisabled={isSubmitting}>
-              {t("permitProject.people.shareContactSkip")}
-            </Button>
-            <Button variant="primary" onClick={handleContinueContact} isLoading={isSubmitting}>
-              {t("permitProject.people.shareContactContinue")}
-            </Button>
-          </HStack>
+          <FormProvider {...formMethods}>
+            <Flex as="form" direction="column" onSubmit={handleSubmit(handleContinueContact)}>
+              <ContactSourceChoice
+                useProfile={useProfileInfo}
+                profileEmail={currentUser?.email}
+                profilePhone={currentUser?.phoneNumber}
+                onChange={handleUseProfileInfo}
+              >
+                <EmailFormControl
+                  fieldName="projectContactEmail"
+                  label={t("permitProject.people.personalDetailsFields.email")}
+                  validate
+                  showOptional={false}
+                  maxW="440px"
+                />
+                <PhoneFormControl
+                  fieldName="projectContactPhone"
+                  label={t("permitProject.people.personalDetailsFields.phone")}
+                  showOptional={false}
+                  maxW="440px"
+                />
+              </ContactSourceChoice>
+              <HStack spacing={4} mt={5}>
+                <Button variant="secondary" type="button" onClick={handleSkipContact} isDisabled={isSubmitting}>
+                  {t("permitProject.people.shareContactSkip")}
+                </Button>
+                <Button variant="primary" type="submit" isLoading={isSubmitting}>
+                  {t("permitProject.people.shareContactContinue")}
+                </Button>
+              </HStack>
+            </Flex>
+          </FormProvider>
         </Flex>
       </CenterContainer>
     )
