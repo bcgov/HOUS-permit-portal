@@ -46,7 +46,7 @@ module Api::Concerns::Search::JurisdictionPermitApplications
     }
 
     @jurisdiction_permit_applications =
-      @jurisdiction_permit_application_search.results
+      @jurisdiction_permit_application_search.to_a
   end
 
   def perform_kanban_permit_application_search

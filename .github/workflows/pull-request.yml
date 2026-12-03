@@ -91,7 +91,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       redis:
-        image: redis:7.2.5
+        image: redis:8.10.3@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53
         ports:
           - 6379:6379
         options: >-
@@ -100,12 +100,17 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       elasticsearch:
-        image: docker.elastic.co/elasticsearch/elasticsearch:7.17.16
+        image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7@sha256:8aa3b18f6a26880f4c2fa1ffb37a48213e201b0b6a1a47412c66b1f5d533de91
         ports:
           - 9200:9200
         options: >-
           -e "discovery.type=single-node"
           -e "xpack.security.enabled=false"
+          -e "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+          --health-cmd "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s' >/dev/null"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
 
     steps:
       - name: Install System Dependencies
@@ -121,6 +126,11 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      - name: Generate Test Secret Key
+        run: |
+          test_secret_key="$(ruby -rsecurerandom -e 'print SecureRandom.hex(64)')"
+          echo "::add-mask::$test_secret_key"
+          echo "SECRET_KEY_BASE=$test_secret_key" >> "$GITHUB_ENV"
       - name: Setup Test Database
         run: |
           cp config/database.yml.local config/database.yml

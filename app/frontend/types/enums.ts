@@ -23,6 +23,7 @@ export enum EFileUploadAttachmentType {
   ResourceDocument = "ResourceDocument",
   DesignDocument = "DesignDocument",
   InfoDocument = "InfoDocument",
+  ExplainerDocument = "ExplainerDocument",
 }
 
 export enum EProjectMeetingStatus {
@@ -381,11 +382,6 @@ export enum EStepCodeBuildingType {
   triplex = "triplex",
   retail = "retail",
   other = "other",
-}
-
-export enum ESpaceHeatingCoolingVariant {
-  principal = "principal",
-  secondary = "secondary",
 }
 
 export enum EWindowsGlazedDoorsPerformanceType {

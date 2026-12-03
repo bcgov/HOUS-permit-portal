@@ -19,7 +19,7 @@ class Api::UsersController < Api::ApplicationController
     authorize :user, :index?
     perform_user_search
     authorized_results =
-      apply_search_authorization(@user_search.results, "search_admin_users")
+      apply_search_authorization(@user_search.to_a, "search_admin_users")
 
     render_success authorized_results,
                    nil,

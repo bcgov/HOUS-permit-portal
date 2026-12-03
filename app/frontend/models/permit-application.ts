@@ -121,6 +121,7 @@ export const PermitApplicationModel = types.snapshotProcessor(
       projectGrantMap: types.map(ProjectGrantModel),
       isViewingPastRequests: types.optional(types.boolean, false),
       templateNickname: types.maybeNull(types.string),
+      explainerPublished: types.optional(types.boolean, false),
       projectId: types.maybeNull(types.string),
       projectNumber: types.maybeNull(types.string),
       discardedAt: types.maybeNull(types.Date),
@@ -275,6 +276,8 @@ export const PermitApplicationModel = types.snapshotProcessor(
     }))
     .views((self) => ({
       get pastSubmissionVersionOptions() {
+        if (self.submissionVersions.length <= 1) return []
+
         const latestVersion = self.latestSubmissionVersion
         return self.submissionVersions
           .filter((submissionVersion) => submissionVersion.id !== latestVersion?.id)
