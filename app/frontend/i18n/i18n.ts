@@ -5914,7 +5914,7 @@ Thank you,
           },
           controls: {
             range: "Time range",
-            count: "Count",
+            count: "Count of",
             subjects: {
               applications: "Applications",
               projects: "Projects",
