@@ -4611,7 +4611,7 @@ Thank you,
                 item1:
                   "When this setting is <strong>off</strong>, any reviewer with access to the application can send revisions",
                 item2:
-                  "When <strong>on</strong>, only a person assigned to a permit application as a designated reviewer can send revision requests",
+                  "When <strong>on</strong>, only a person assigned to a permit application as a designated reviewer, if one is specified, can send revision requests. If none is assigned, any reviewer with access can send them.",
               },
               editJurisdictionEditButton: "Edit page",
               toggleOn: "On",
