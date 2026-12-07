@@ -157,7 +157,7 @@ const OccupancyGroupSection = observer(
             {group.classificationDescription}
           </Text>
         )}
-        <Accordion allowToggle>
+        <Accordion allowMultiple allowToggle>
           {group.occupancies.map((occ) => (
             <OccupancyAccordionItem key={occ.key} occupancy={occ} jurisdiction={jurisdiction} />
           ))}
