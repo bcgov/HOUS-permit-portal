@@ -15,15 +15,12 @@ module Reports
         ),
         figure(
           "revision_request_rate",
-          percent_value(revised_count, resolved_ids.length)
+          percent_value(revision_sent_back_count, revision_decided_count)
         ),
         figure("mean_revision_rounds", mean_revision_rounds),
         figure(
           "resubmission_success_rate",
-          percent_value(
-            resubmission_success_count,
-            resubmitted_resolved_ids.length
-          )
+          percent_value(resubmission_success_count, decided_resubmission_count)
         ),
         figure(
           "withdrawal_rate",
@@ -104,27 +101,69 @@ module Reports
           .count
     end
 
-    def revised_count
-      resolved_ids.count { |id| submission_counts[id].to_i > 1 }
+    # ponytail: every version but the latest counts as sent back, because a later
+    # version is only created by resubmitting after a revision request. If a
+    # submission version can be added another way, record the decision on the version.
+    def submission_decisions
+      @submission_decisions ||=
+        submitted_ids.map do |id|
+          versions = submission_counts[id].to_i
+          status = status_by_id[id]
+          prior = [versions - 1, 0].max
+          latest_sent_back = status == "revisions_requested"
+          latest_approved = SUCCESS_STATUSES.include?(status)
+          latest_decided = latest_sent_back || latest_approved
+          {
+            sent_back: prior + (latest_sent_back ? 1 : 0),
+            decided: prior + (latest_decided ? 1 : 0),
+            decided_resubmissions:
+              decided_resubmissions(versions, latest_decided),
+            successful_resubmissions: (versions > 1 && latest_approved ? 1 : 0)
+          }
+        end
+    end
+
+    def decided_resubmissions(versions, latest_decided)
+      return 0 if versions <= 1
+
+      latest_decided ? versions - 1 : versions - 2
+    end
+
+    def revision_sent_back_count
+      submission_decisions.sum { |row| row[:sent_back] }
+    end
+
+    def revision_decided_count
+      submission_decisions.sum { |row| row[:decided] }
     end
 
     def mean_revision_rounds
-      return nil if resolved_ids.empty?
+      rows = submission_decisions.select { |row| row[:decided].positive? }
+      return nil if rows.empty?
 
-      rounds = resolved_ids.map { |id| [submission_counts[id].to_i - 1, 0].max }
-      (rounds.sum.to_f / rounds.length).round(1)
-    end
-
-    def resubmitted_resolved_ids
-      @resubmitted_resolved_ids ||=
-        resolved_ids.select { |id| submission_counts[id].to_i > 1 }
+      (rows.sum { |row| row[:sent_back] }.to_f / rows.length).round(1)
     end
 
     def resubmission_success_count
-      submitted_in_range.where(
-        id: resubmitted_resolved_ids,
-        status: SUCCESS_STATUSES
-      ).count
+      submission_decisions.sum { |row| row[:successful_resubmissions] }
+    end
+
+    def decided_resubmission_count
+      submission_decisions.sum { |row| row[:decided_resubmissions] }
+    end
+
+    def status_by_id
+      @status_by_id ||=
+        submitted_in_range
+          .pluck(:id, :status)
+          .to_h
+          .transform_values { |status| status_name(status) }
+    end
+
+    def status_name(status)
+      return status.to_s if PermitApplication.statuses.key?(status.to_s)
+
+      PermitApplication.statuses.key(status).to_s
     end
 
     def withdrawn_count
@@ -151,13 +190,13 @@ module Reports
         submitted_in_range.pluck(:id, Arel.sql(FIRST_SUBMITTED_AT_SQL)).to_h
     end
 
-    def first_viewed_at_by_id
-      @first_viewed_at_by_id ||=
+    def viewed_submission_seconds
+      @viewed_submission_seconds ||=
         SubmissionVersion
           .where(permit_application_id: submitted_ids)
           .where.not(viewed_at: nil)
-          .group(:permit_application_id)
-          .minimum(:viewed_at)
+          .pluck(:created_at, :viewed_at)
+          .map { |created_at, viewed_at| viewed_at - created_at }
     end
 
     def resolution_at_by_id
@@ -186,15 +225,7 @@ module Reports
     end
 
     def median_days_to_first_review
-      seconds =
-        submitted_ids.filter_map do |id|
-          viewed = first_viewed_at_by_id[id]
-          submitted = first_submitted_at_by_id[id]
-          next if viewed.blank? || submitted.blank?
-
-          viewed - submitted
-        end
-      round_days(median(seconds))
+      round_days(median(viewed_submission_seconds))
     end
 
     def median_days_to_resolution
@@ -210,11 +241,14 @@ module Reports
     end
 
     def excluded_timing_count
-      missing_review =
-        submitted_ids.count { |id| first_viewed_at_by_id[id].blank? }
+      unviewed_submissions =
+        SubmissionVersion.where(
+          permit_application_id: submitted_ids,
+          viewed_at: nil
+        ).count
       missing_resolution =
         resolved_ids.count { |id| resolution_at_by_id[id].blank? }
-      missing_review + missing_resolution
+      unviewed_submissions + missing_resolution
     end
 
     def timing_start_label
