@@ -59,7 +59,6 @@ class Part9StepCode::Checklist < ActiveRecord::Base
   accepts_nested_attributes_for :building_characteristics_summary
   after_create :create_building_characteristics_summary
   before_validation :set_default_section_completion_status
-  before_validation :coerce_completed_at_epoch_ms
 
   COMPLIANCE_PATH_REQUIRED_CHANGES = %w[
     compliance_path
@@ -179,25 +178,5 @@ class Part9StepCode::Checklist < ActiveRecord::Base
       DEFAULT_SECTION_COMPLETION_STATUS.deep_merge(
         section_completion_status.presence || {}
       )
-  end
-
-  # Blueprinter sends datetimes as epoch milliseconds. A later section save
-  # echoes that number, and Postgres rejects the digit string as a timestamp.
-  def coerce_completed_at_epoch_ms
-    raw = completed_at_before_type_cast
-    ms =
-      case raw
-      when Numeric
-        raw.to_i
-      when String
-        return unless raw.match?(/\A\d{13,}\z/)
-
-        raw.to_i
-      else
-        return
-      end
-    return if ms < 10**12
-
-    self.completed_at = Time.zone.at(ms / 1000.0)
   end
 end

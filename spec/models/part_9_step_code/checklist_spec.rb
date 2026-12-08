@@ -44,27 +44,6 @@ RSpec.describe Part9StepCode::Checklist, type: :model do
     end
   end
 
-  describe "completed_at epoch milliseconds" do
-    let(:checklist) { create(:part_9_checklist) }
-    let(:completed_at) { Time.zone.parse("2026-10-15 12:00:00") }
-
-    it "stores an integer millisecond timestamp" do
-      checklist.update!(completed_at: completed_at.to_i * 1000)
-
-      expect(checklist.reload.completed_at).to be_within(1.second).of(
-        completed_at
-      )
-    end
-
-    it "stores a millisecond timestamp string" do
-      checklist.update!(completed_at: (completed_at.to_i * 1000).to_s)
-
-      expect(checklist.reload.completed_at).to be_within(1.second).of(
-        completed_at
-      )
-    end
-  end
-
   describe "stage_completed_at" do
     it "is set when the checklist becomes complete" do
       checklist =
