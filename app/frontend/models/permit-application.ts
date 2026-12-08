@@ -806,19 +806,15 @@ export const PermitApplicationModel = types.snapshotProcessor(
 
         if (jurisdiction && typeof jurisdiction !== "string") {
           self.rootStore.jurisdictionStore.mergeUpdate(jurisdiction, "jurisdictionMap")
-          jurisdiction = jurisdiction["id"]
         }
         if (submitter && typeof submitter !== "string") {
           self.rootStore.userStore.mergeUpdate(submitter, "usersMap")
-          submitter = submitter["id"]
         }
         if (templateVersion && typeof templateVersion !== "string") {
           self.rootStore.templateVersionStore.mergeUpdate(templateVersion, "templateVersionMap")
-          templateVersion = templateVersion["id"]
         }
         if (publishedTemplateVersion && typeof publishedTemplateVersion !== "string") {
           self.rootStore.templateVersionStore.mergeUpdate(publishedTemplateVersion, "templateVersionMap")
-          publishedTemplateVersion = publishedTemplateVersion["id"]
         }
 
         if (permitCollaborations && Array.isArray(permitCollaborations)) {
@@ -830,13 +826,7 @@ export const PermitApplicationModel = types.snapshotProcessor(
           )
         }
 
-        const newData = R.mergeRight(resourceData, {
-          jurisdiction,
-          submitter,
-          templateVersion,
-          publishedTemplateVersion,
-        })
-        self.rootStore.permitApplicationStore.permitApplicationMap.put(newData)
+        self.rootStore.permitApplicationStore.permitApplicationMap.put(R.mergeLeft(resourceData, getSnapshot(self)))
       },
       setFormattedComplianceData(data: Record<string, any>) {
         self.formattedComplianceData = data
