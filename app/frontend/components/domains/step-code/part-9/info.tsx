@@ -5,13 +5,6 @@ import React from "react"
 export const Info = function StepCodeInfo() {
   return (
     <VStack spacing={4} p={4} w="full" align="start" rounded="lg" bg="theme.blueLight" color="theme.blueAlt">
-      <Heading as="h4" fontSize="lg">
-        {t("stepCode.info.title")}
-      </Heading>
-      <UnorderedList>
-        <ListItem>{t("stepCode.info.energy")}</ListItem>
-        <ListItem>{t("stepCode.info.zeroCarbon")}</ListItem>
-      </UnorderedList>
       <Flex direction="column">
         <Heading as="h4" fontSize="md">
           {t("stepCode.info.performancePaths.title")}
