@@ -10,6 +10,10 @@ import { Part9Report } from "./step-code/part-9/report"
 export function ReportContent({ report }: Readonly<{ report: ReportData }>) {
   const part = report.kind === "part3" ? 3 : 9
   const title = report.kind === "application" ? "Permit application" : `Part ${part} step-code report`
+  const disclaimer =
+    report.kind === "part3" || report.kind === "part9"
+      ? "This report is not a decision or approval by the Province. Your local building authority determines whether your project complies with Step Codes requirements."
+      : undefined
   const checklist = report.checklist ? camelizeResponse(report.checklist) : null
   // Rails persists this field as dwh_heating_consumption. Keep the existing
   // presentation name, while accepting older payloads using the DHW spelling.
@@ -28,6 +32,7 @@ export function ReportContent({ report }: Readonly<{ report: ReportData }>) {
         identity={report.identity}
         title={title}
         missingValue={report.kind === "application" ? undefined : "-"}
+        disclaimer={disclaimer}
       />
       {content()}
     </>

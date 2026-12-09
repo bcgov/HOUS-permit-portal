@@ -2758,11 +2758,11 @@ Thank you,
           index: {
             title: "Step Codes",
             createReportTitle: "Create a Step Codes compliance report",
-            createReportDescriptionPrefix:
-              "Create a report that details a project's compliance with BC's Energy Step Code and Zero Carbon Step Code requirements. When a report is finished, you'll find it in",
-            documentsLabel: "Documents",
+            createReportDescription:
+              "Create a report about your building's energy performance and operational carbon emissions. Your local building authority, not the Province, determines whether your project meets the applicable requirements.",
+            learnMoreLink: "Learn more about Step Codes compliance reports",
             lookupTitle: "Look up Step Codes requirements",
-            lookupDescriptionPrefix: "To check which Step Codes apply before generating a report,",
+            lookupDescriptionPrefix: "To check which Step Codes apply before generating a report.",
             lookupDescriptionLinkLabel: "look up Step Codes requirements for your project's jurisdiction",
             noReportAvailable: "No report generated yet",
             reportOutOfDate: "Report out of date — regenerate from the report section",
@@ -2867,7 +2867,7 @@ Thank you,
             startPage: {
               heading: "Energy and Zero Carbon Step Codes for Part 3 Buildings",
               description:
-                "You can use this tool to generate a report about your project’s compliance. After you've submitted your application, local officials will review it. They may ask you to fix issues or show that your application meets requirements before approving it.",
+                "This service creates a report about your building's energy performance and operational carbon emissions. Your local building authority, not the Province, determines whether your project meets the applicable requirements.",
               info: {
                 title: "Before you start",
                 body: "This form requires energy modelling results for your building. Before starting, use energy modelling software to model your building’s energy performance.",
@@ -3659,7 +3659,8 @@ Thank you,
             },
             report: {
               heading: "Step Codes report",
-              description: "Your report will appear here when it's ready.",
+              description:
+                "Your report will appear here when it's ready. You can provide this report to your local building authority to determine whether your project complies with Step Codes requirements.",
             },
           },
           part9: {
@@ -3696,15 +3697,16 @@ Thank you,
             },
             report: {
               heading: "Step Codes report",
-              description: "Your report will appear here when it's ready.",
+              description:
+                "Your report will appear here when it's ready. You can provide this report to your local building authority to determine whether your project complies with Step Codes requirements.",
               ready: "The Step Code report for {{address}} is ready to download.",
               stale: "This report is out of date. Regenerating will create a new report you can download and share.",
               missing: "No report has been generated yet. Generate a report to download or share it.",
             },
           },
-          title: "Step Code auto-compliance tool",
+          title: "Energy and Zero Carbon Step Codes for Part 9 Buildings",
           subTitle:
-            "You can use this tool to generate your BC Energy Step Code Compliance Report. Approval is not automatic. After you've submitted your application, local officials will review it. They may ask you to fix issues or show that your application meets requirements before approving it.",
+            "This service creates a report about your building's energy performance and operational carbon emissions. Your local building authority, not the Province, determines whether your project meets the applicable requirements.",
           checklistGuide: "See checklist guide",
           helpLink: "https://www2.gov.bc.ca/gov/content?id=C4F8CA77AC5648CBB86948C1AEA58C8F",
           helpLinkText: "What does each Step Code level mean?",
@@ -3730,9 +3732,6 @@ Thank you,
             },
           },
           info: {
-            title: "BC Energy Compliance Reports",
-            energy: "Energy Step Code",
-            zeroCarbon: "Zero Carbon Step Code",
             performancePaths: {
               title: "For Performance Paths:",
               ers: "9.36.6. BC Energy Step Code ERS",
@@ -3741,14 +3740,9 @@ Thank you,
               stepCode: "9.36.5 BC Energy Step Code",
             },
             more: {
-              prompt: "More details can be found at ",
+              prompt: "Learn more about performance paths at ",
               link: "energystepcode.ca",
             },
-          },
-          drawingsWarning: {
-            title: "Before you start",
-            description:
-              "Please make sure you have finished uploading all your finalized drawings before generating the report. If you make changes to your uploaded drawings after import, you will need to go through this Step Code Auto-Compliance Tool again.",
           },
           import: {
             title: "Import",
@@ -4968,7 +4962,11 @@ Thank you,
             toolIntro: "You can use this tool to:",
             toolPoint1: "generate a Step Codes compliance report for Part 3 and Part 9 Buildings",
             toolPoint2:
-              "submit a completed Step Codes compliance report to the local government or First Nation responsible for approving permits",
+              "submit a completed report to the local government or First Nation responsible for approving permits",
+            reportComparison:
+              "The report uses the information you provide about your building's energy performance and operational carbon emissions to compare your project against the applicable Energy and Zero Carbon Step Codes requirements.",
+            reportNotADecision:
+              "The report is not a decision or approval by the Province. Your local building authority determines whether your project complies with Step Codes requirements.",
             loginButton: "Log in to start",
             whoTitle: "Who this tool is for",
             whoDescription: "This Step Codes reporting tool is designed for:",
@@ -4979,7 +4977,8 @@ Thank you,
               "The local government or First Nation responsible for approving permits may ask for Step Codes compliance information at different stages of your project. You can use this tool to generate a report instead of submitting the Excel checklists from the Energy Step Code website.",
             whatToExpectTitle: "What to expect",
             whatToExpectDescription:
-              "You'll be asked for energy modelling results for your project. Before starting, use energy modelling software to model your building's energy performance.",
+              "You'll be asked to provide information about your building's energy performance, building systems, and operational carbon emissions. The information required depends on the applicable Step Codes requirements and the stage of your project.",
+            whatToExpectStages: "You can create a report using design-stage or as-built information.",
             whatsIncludedTitle: "What's included in a Step Code report:",
             whatsIncludedPoint1: "the Energy and Zero Carbon steps your project must meet (if any)",
             whatsIncludedPoint2: "whether your project meets the required steps",
@@ -4993,8 +4992,10 @@ Thank you,
             part3Buildings: {
               title: "Part 3 buildings",
               description:
-                "Step-by-step entry of your energy modelling results. Estimated time to complete: 30-45 minutes",
+                "Step-by-step entry of information about your building. Estimated time to complete: 30-45 minutes",
             },
+            missingTypeTitle: "There is a problem",
+            missingTypeDescription: "Select the part of the BC Building Code that applies to your project.",
             part9Buildings: {
               title: "Part 9 buildings",
               description:

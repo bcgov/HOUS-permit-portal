@@ -6,10 +6,12 @@ export function ReportCover({
   identity,
   title,
   missingValue = NOT_PROVIDED,
+  disclaimer,
 }: Readonly<{
   identity: ReportIdentity
   title: string
   missingValue?: string
+  disclaimer?: string
 }>) {
   const displayValue = (value: unknown) => formatValue(value, missingValue)
   const date = (value?: string) =>
@@ -43,6 +45,7 @@ export function ReportCover({
       {!identity.submission_version_id && (
         <p className="report-note">This report presents saved data. Unsaved changes are not included.</p>
       )}
+      {disclaimer && <p className="report-note">{disclaimer}</p>}
     </header>
   )
 }
