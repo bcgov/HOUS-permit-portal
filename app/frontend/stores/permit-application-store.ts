@@ -138,6 +138,7 @@ export const PermitApplicationStoreModel = types
       }
 
       return R.mergeRight(pad, {
+        // comment
         sandbox: pad.sandbox?.id,
         jurisdiction: pad.jurisdiction?.id,
         submitter: pad.submitter?.id,
