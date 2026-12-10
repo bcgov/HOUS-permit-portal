@@ -15,7 +15,6 @@ import { FloatingHelpDrawer } from "../../../shared/floating-help-drawer"
 import { ProjectInformation } from "../project-information"
 import { StepCodeSubNavBar } from "../step-code-sub-nav-bar"
 import { useRedirectAttachedStepCode } from "../use-redirect-attached-step-code"
-import { DrawingsWarning } from "./drawings-warning"
 import { FormSection } from "./form-section"
 import { Info } from "./info"
 import { Sidebar } from "./sidebar"
@@ -96,7 +95,6 @@ export const Part9StepCodeForm = observer(function Part9StepCodeForm() {
             <VStack spacing={8} align="start" maxW="780px" w="full">
               <Title />
               <Info />
-              {permitApplicationId && <DrawingsWarning />}
               <CustomMessageBox
                 status={EFlashMessageStatus.error}
                 title={

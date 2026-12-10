@@ -34,7 +34,6 @@ import { EnergyStepCodeCompliance } from "../checklist/energy-step-code-complian
 import { BuildingTypeSelect } from "../checklist/project-info/building-type-select"
 import { StepNotMetWarning } from "../checklist/shared/step-not-met-warning"
 import { ZeroCarbonStepCodeCompliance } from "../checklist/zero-carbon-step-code-compliance"
-import { DrawingsWarning } from "../drawings-warning"
 import { H2KImport } from "../import"
 import { Info } from "../info"
 import { Title } from "../title"
@@ -120,7 +119,6 @@ export const FormSection = observer(function Part9StepCodeFormSection() {
 
 const StartSection = observer(function StartSection() {
   const { checklist } = usePart9StepCode()
-  const { permitApplicationId } = useParams()
   const formMethods = useForm({ mode: "onChange" })
   const { handleSubmit, formState } = formMethods
 
@@ -137,7 +135,6 @@ const StartSection = observer(function StartSection() {
         <VStack spacing={8} align="start" w="full" pb={20}>
           <Title />
           <Info />
-          {permitApplicationId && <DrawingsWarning />}
           <Part9FormFooter handleSubmit={handleSubmit} onSubmit={onSubmit} isLoading={formState.isSubmitting} />
         </VStack>
       </form>
