@@ -8,21 +8,21 @@
           <% if @status == :revoked %>
             <h1 style="color: #292929; font-family: 'Open Sans', sans-serif; font-weight: 700; line-height: 1.4; text-align: left; font-size: 28px; margin-top: 0; margin-bottom: 48px;">API Key Revoked</h1>
             <p style="font-family: 'Open Sans', sans-serif; font-size: 16px; line-height: 26px; font-weight: normal; margin: 0; margin-bottom: 24px;">
-              The API key named "<%= @external_api_key.name %>" for the jurisdiction <strong><%= @jurisdiction_name %></strong> has been revoked as of <%= @external_api_key.revoked_at.strftime('%B %d, %Y %I:%M %p Pacific Time') %>.
+              The API key named "<%= @external_api_key.name %>" for <strong><%= @jurisdiction_name %></strong> has been revoked as of <%= @external_api_key.revoked_at.strftime('%B %d, %Y %I:%M %p Pacific Time') %>.
             </p>
             <p style="font-family: 'Open Sans', sans-serif; font-size: 16px; line-height: 26px; font-weight: normal; margin: 0; margin-bottom: 24px;">
-              This key will no longer be able to access the API. If this was unexpected, please contact the jurisdiction review manager.
+              This key will no longer be able to access the API. If this is unexpected, please contact the jurisdiction review manager.
             </p>
           <% else %> <%# :expiring %>
             <h1 style="color: #292929; font-family: 'Open Sans', sans-serif; font-weight: 700; line-height: 1.4; text-align: left; font-size: 28px; margin-top: 0; margin-bottom: 48px;">API Key Expiring Soon</h1>
             <p style="font-family: 'Open Sans', sans-serif; font-size: 16px; line-height: 26px; font-weight: normal; margin: 0; margin-bottom: 24px;">
               <% expiration_date_str = @external_api_key.expired_at.strftime('%B %d, %Y') %>
               <% interval_str = @interval_days ? " in approximately #{@interval_days} days" : "" %>
-              The API key named "<%= @external_api_key.name %>" for the jurisdiction <strong><%= @jurisdiction_name %></strong> is scheduled to expire<%= interval_str %> on <%= expiration_date_str %>.
+              The API key named "<%= @external_api_key.name %>" for <strong><%= @jurisdiction_name %></strong> is scheduled to expire<%= interval_str %> on <%= expiration_date_str %>.
             </p>
             <p style="font-family: 'Open Sans', sans-serif; font-size: 16px; line-height: 26px; font-weight: normal; margin: 0; margin-bottom: 24px;">
               Please ensure a new key is generated and configured before this date to avoid service interruption.
-              You can manage API keys in the <a href="<%= FrontendUrlHelper.frontend_url("/jurisdictions/#{@external_api_key.jurisdiction_id}/api-settings") %>" style="color: #1a5a96; text-decoration: underline;">Building Permit Hub configuration management</a> interface for your jurisdiction.
+              You can manage API keys in <a href="<%= FrontendUrlHelper.frontend_url("/jurisdictions/#{@external_api_key.jurisdiction_id}/api-settings") %>" style="color: #1a5a96; text-decoration: underline;">Building Permit Hub configuration management</a> interface for your jurisdiction.
             </p>
           <% end %>
 
@@ -51,7 +51,7 @@
           </table>
 
           <p style="font-family: 'Open Sans', sans-serif; font-size: 16px; line-height: 26px; font-weight: normal; margin: 0; margin-bottom: 24px;">
-              If you have any questions, please contact the Building Permit Hub support team or your jurisdiction review manager.
+              If you have any questions, please contact Building Permit Hub support team or your jurisdiction review manager.
           </p>
           <br>
 

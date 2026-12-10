@@ -8,7 +8,7 @@
           <h1>You've been invited</h1>
           <p>Hello <%= @resource.email %>!</p>
 
-          <p>You have been invited to join the BC Building Permit Hub
+          <p>You have been invited to join Building Permit Hub
             app as a <strong><%= @resource.role_name.titleize %></strong><% if @resource.jurisdictions.any? %>
             <% newest_membership = @resource.jurisdiction_memberships.order(created_at: :desc).first %>
             for <strong><%= newest_membership.jurisdiction.name %></strong><% end %>.</p>
