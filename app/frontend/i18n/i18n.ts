@@ -3750,6 +3750,11 @@ Thank you,
             description:
               "Please make sure you have finished uploading all your finalized drawings before generating the report. If you make changes to your uploaded drawings after import, you will need to go through this Step Code Auto-Compliance Tool again.",
           },
+          createErrorTitle: "Part 9 Step Code could not be started",
+          missingDesignPackage: {
+            title: "Design package file missing",
+            description: "Please return to the permit application and upload the design package file.",
+          },
           import: {
             title: "Import",
             lockedUntilH2k: "Upload an H2K file before continuing to the compliance sections.",
