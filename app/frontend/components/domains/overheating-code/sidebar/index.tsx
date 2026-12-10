@@ -3,7 +3,6 @@ import { t } from "i18next"
 import { observer } from "mobx-react-lite"
 import React from "react"
 import { useOverheatingCode } from "../../../../hooks/resources/use-overheating-code"
-import { useMst } from "../../../../setup/root"
 import { navSections } from "./nav-sections"
 import { SectionLink } from "./section-link"
 
@@ -19,11 +18,9 @@ const completionMap: Record<string, string> = {
 
 export const Sidebar = observer(function OverheatingCodeSidebar() {
   const { currentOverheatingCode } = useOverheatingCode()
-  const { siteConfigurationStore } = useMst()
-  const { displaySitewideMessage } = siteConfigurationStore
 
   return (
-    <VStack w="full" align="stretch" pt={displaySitewideMessage ? 20 : 4}>
+    <VStack w="full" align="stretch" pt={4}>
       {navSections.map((section) => (
         <React.Fragment key={section.key}>
           <Heading as="h3" fontSize="sm" textTransform="uppercase" px={6} pt={2} my={0}>
