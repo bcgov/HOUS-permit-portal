@@ -116,9 +116,10 @@ export const RevisionModal: React.FC<IRevisionModalProps> = ({
     })
   }
 
-  const requirementForm = singleRequirementFormJson(
-    revisionRequestDefault?.requirementJson ?? revisionRequest?.requirementJson ?? requirementJson
-  )
+  const requirementForm = singleRequirementFormJson({
+    ...(revisionRequestDefault?.requirementJson ?? revisionRequest?.requirementJson ?? requirementJson),
+    hideLabel: true,
+  })
   const requirementSubmission =
     revisionRequestDefault?.submissionData ?? revisionRequest?.submissionData ?? submissionData
 
