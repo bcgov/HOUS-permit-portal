@@ -147,12 +147,31 @@ export const RevisionModal: React.FC<IRevisionModalProps> = ({
           )}
         </ModalHeader>
         <ModalBody px={10} pt={0} pb={10}>
-          <Flex direction="column" gap={4} align="stretch">
+          <Flex direction="column" gap={6} align="stretch">
             {disableInput && (
               <Flex direction="column" gap={1}>
                 <Text fontWeight="bold">{t("permitApplication.show.revision.fieldLabel")}</Text>
                 <Text>{fieldLabel}</Text>
               </Flex>
+            )}
+            {readOnly ? (
+              <Flex direction="column" gap={1}>
+                <Text fontWeight="bold">{t("permitApplication.show.revision.whyRevisionNeeded")}</Text>
+                <Text>{selectedLabel || t("permitApplication.show.revision.notProvided")}</Text>
+              </Flex>
+            ) : (
+              <FormControl>
+                <FormLabel>{t("permitApplication.show.revision.whyRevisionNeeded")}</FormLabel>
+                <RadioGroup value={reasonCode} onChange={setReasonCode}>
+                  <Stack spacing={4}>
+                    {revisionReasonOptions.map((opt) => (
+                      <Radio key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </Radio>
+                    ))}
+                  </Stack>
+                </RadioGroup>
+              </FormControl>
             )}
             <Flex direction="column" gap={2}>
               <Text fontWeight="bold">{t("permitApplication.show.revision.responseProvided")}</Text>
@@ -160,10 +179,6 @@ export const RevisionModal: React.FC<IRevisionModalProps> = ({
             </Flex>
             {readOnly ? (
               <>
-                <Flex direction="column" gap={1}>
-                  <Text fontWeight="bold">{t("permitApplication.show.revision.whyRevisionNeeded")}</Text>
-                  <Text>{selectedLabel || t("permitApplication.show.revision.notProvided")}</Text>
-                </Flex>
                 <Flex direction="column" gap={1}>
                   <Text fontWeight="bold">{t("permitApplication.show.revision.explanationFromAuthority")}</Text>
                   <Text>{comment || t("permitApplication.show.revision.notProvided")}</Text>
@@ -176,18 +191,6 @@ export const RevisionModal: React.FC<IRevisionModalProps> = ({
               </>
             ) : (
               <>
-                <FormControl>
-                  <FormLabel>{t("permitApplication.show.revision.whyRevisionNeeded")}</FormLabel>
-                  <RadioGroup value={reasonCode} onChange={setReasonCode}>
-                    <Stack spacing={4}>
-                      {revisionReasonOptions.map((opt) => (
-                        <Radio key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </Radio>
-                      ))}
-                    </Stack>
-                  </RadioGroup>
-                </FormControl>
                 <FormControl>
                   <FormLabel>{t("permitApplication.show.revision.explanationToApplicant")}</FormLabel>
                   <Textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={350} />
