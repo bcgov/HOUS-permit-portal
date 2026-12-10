@@ -6,12 +6,12 @@
         <!-- START CONTENT ROW -->
         <td style="font-family: 'Open Sans', sans-serif; font-size: 16px; vertical-align: top;" valign="top">
           <h1 style="color: #292929; font-family: 'Open Sans', sans-serif; font-weight: 700; line-height: 1.4; text-align: left; font-size: 28px; margin-top: 0; margin-bottom: 48px;">
-            You’re Invited to Preview a Building Permit Template
+            You’re Invited to preview a building permit template
           </h1>
           <p style="font-family: 'Open Sans', sans-serif; font-size: 16px; line-height: 26px; font-weight: normal; margin: 0; margin-bottom: 24px;">Dear <%= @user.email %>
             ,</p>
           <p style="font-family: 'Open Sans', sans-serif; font-size: 16px; line-height: 26px; font-weight: normal; margin: 0; margin-bottom: 24px;">
-            You’ve been selected to preview an early access building permit template in the BC Building Permit Hub!
+            You’ve been selected to preview an early access building permit template in Building Permit Hub!
             This exclusive opportunity allows you to review and provide feedback on proposed updates to permit application requirements.
           </p>
 
@@ -21,7 +21,7 @@
             To participate,
             <% if !@user.confirmed? %>
               you will need to create an account. Please click the button below to accept the invitation
-              and complete your profile to start.
+              and complete your profile.
             <% else %>
               your account needs reactivation. Please contact our support at
               <a href="mailto:digital.codes.permits@gov.bc.ca" style="color: #1a5a96; text-decoration: underline;">digital.codes.permits@gov.bc.ca</a>
