@@ -1,4 +1,5 @@
 import { Center, Flex, FormLabel, Hide, Show, VStack } from "@chakra-ui/react"
+import { t } from "i18next"
 import { observer } from "mobx-react-lite"
 import React, { Suspense, useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
@@ -21,6 +22,10 @@ import { defaultSectionCompletionStatus } from "./sidebar/nav-sections"
 import { SideBarDrawer } from "./sidebar/side-bar-drawer"
 import { Title } from "./title"
 import { usePart9Navigation } from "./use-part-9-navigation"
+
+function isMissingDesignPackage(message: string) {
+  return /design package|file is missing/i.test(message)
+}
 
 export const Part9StepCodeForm = observer(function Part9StepCodeForm() {
   const {
@@ -92,8 +97,14 @@ export const Part9StepCodeForm = observer(function Part9StepCodeForm() {
               <Info />
               <CustomMessageBox
                 status={EFlashMessageStatus.error}
-                title="Part 9 Step Code could not be started"
-                description={createError}
+                title={
+                  isMissingDesignPackage(createError)
+                    ? t("stepCode.missingDesignPackage.title")
+                    : t("stepCode.createErrorTitle")
+                }
+                description={
+                  isMissingDesignPackage(createError) ? t("stepCode.missingDesignPackage.description") : createError
+                }
               />
             </VStack>
           </Center>
