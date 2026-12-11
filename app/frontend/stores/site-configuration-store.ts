@@ -31,11 +31,10 @@ export const SiteConfigurationStoreModel = types.snapshotProcessor(
       fetchSiteConfiguration: flow(function* fetchSiteConfiguration() {
         self.configurationLoaded = false
         const response: any = yield self.environment.api.fetchSiteConfiguration()
-        const rawData = { ...preProcessor(response.data.data), configurationLoaded: true }
-        if (response.ok) {
-          applySnapshot(self, rawData)
-        }
-        return response.ok
+        if (!response.ok || !response.data?.data) return false
+
+        applySnapshot(self, { ...preProcessor(response.data.data), configurationLoaded: true })
+        return true
       }),
       updateSiteConfiguration: flow(function* updateSiteConfiguration(
         siteConfiguration: ISiteConfigurationUpdateParams
