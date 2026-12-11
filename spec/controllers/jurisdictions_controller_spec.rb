@@ -212,8 +212,7 @@ RSpec.describe Api::JurisdictionsController, type: :controller do
     end
 
     it "returns jurisdiction options from search results" do
-      search_result = instance_double("SearchResult", results: [jurisdiction])
-      allow(Jurisdiction).to receive(:search).and_return(search_result)
+      allow(Jurisdiction).to receive(:search).and_return([jurisdiction])
 
       get :jurisdiction_options,
           params: {

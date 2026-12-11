@@ -18,6 +18,8 @@ export const CheckStepCodeRequirementsScreen = () => {
           <ListItem>{t("projectReadinessTools.checkStepCodeRequirementsScreen.toolPoint1")}</ListItem>
           <ListItem>{t("projectReadinessTools.checkStepCodeRequirementsScreen.toolPoint2")}</ListItem>
         </UnorderedList>
+        <Text mt={4}>{t("projectReadinessTools.checkStepCodeRequirementsScreen.reportComparison")}</Text>
+        <Text mt={4}>{t("projectReadinessTools.checkStepCodeRequirementsScreen.reportNotADecision")}</Text>
         <RouterLinkButton
           size="lg"
           variant="primary"
@@ -46,6 +48,7 @@ export const CheckStepCodeRequirementsScreen = () => {
           {t("projectReadinessTools.checkStepCodeRequirementsScreen.whatToExpectTitle")}
         </Heading>
         <Text mt={4}>{t("projectReadinessTools.checkStepCodeRequirementsScreen.whatToExpectDescription")}</Text>
+        <Text mt={4}>{t("projectReadinessTools.checkStepCodeRequirementsScreen.whatToExpectStages")}</Text>
 
         <Heading as="h3" size="md" mt={8}>
           {t("projectReadinessTools.checkStepCodeRequirementsScreen.whatsIncludedTitle")}

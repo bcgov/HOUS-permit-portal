@@ -21,9 +21,9 @@ north_van =
     name: "North Vancouver",
     locality_type: "corporation of the city"
   )
-north_van&.update(map_position: [49.319981, -123.072414], map_zoom: 13)
+north_van&.update!(map_position: [49.319981, -123.072414], map_zoom: 13)
 
-north_van.update(external_api_state: :j_on, allow_designated_reviewer: true)
+north_van.update!(external_api_state: :j_on, allow_designated_reviewer: true)
 
 van = Jurisdiction.find_by(name: "Vancouver")
 
@@ -149,7 +149,7 @@ Jurisdiction.all.each do |j|
       email: "#{j.name.parameterize}@laterolabs.com",
       confirmed_at: Time.now
     )
-  j.update(inbox_enabled: true, show_about_page: true)
+  j.update!(inbox_enabled: true, show_about_page: true)
 end
 
 if north_van
@@ -476,11 +476,14 @@ seed_pa_status =
         revisions_requested_at: [base_time + 1.day, Time.current].min
       )
     when :resubmitted
-      resub_time = base_time + rand(72..240).hours
-      resub_time = [resub_time, Time.current].min
-      if resub_time <= base_time
-        resub_time = [base_time + 1.hour, Time.current].min
-      end
+      # A resubmission is a later version. Pull the first submit back when it
+      # was clamped to now, so the second version is still strictly after it.
+      first_time = [base_time, Time.current - 3.days].min
+      first_time = [first_time, pa.created_at + 1.minute].max
+      sv1.update_columns(created_at: first_time, updated_at: first_time)
+
+      resub_time = [first_time + rand(24..48).hours, Time.current].min
+      resub_time = first_time + 1.minute if resub_time <= first_time
 
       pa.submission_versions.create!(
         form_json: pa.template_version&.form_json || {},
@@ -756,6 +759,8 @@ if north_van_projects.size >= 10
         submitted_at: submitted_at,
         viewed_at: idx % 3 == 0 ? submitted_at + 2.hours : nil,
         confirmed_date: confirmed_date,
+        contact_method:
+          (status.in?(%i[scheduled completed]) ? :videoconference : nil),
         scheduled_at:
           status.in?(%i[scheduled completed]) ? submitted_at + 1.day : nil,
         completed_at: status == :completed ? submitted_at + 3.days : nil,

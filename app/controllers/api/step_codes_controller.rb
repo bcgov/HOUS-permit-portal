@@ -10,7 +10,7 @@ class Api::StepCodesController < Api::ApplicationController
   # GET /api/step_codes (or POST /api/step_codes/search similar to other controllers)
   def index
     perform_step_code_search
-    results = @step_code_search.results
+    results = @step_code_search.to_a
     StepCode.preload_checklists(results)
     render_success results,
                    nil,

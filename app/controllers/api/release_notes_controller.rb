@@ -108,7 +108,7 @@ class Api::ReleaseNotesController < Api::ApplicationController
   def index
     authorize :release_note, :index?
     perform_release_note_search
-    release_note_results = @release_note_search.results
+    release_note_results = @release_note_search.to_a
 
     render_success release_note_results,
                    nil,

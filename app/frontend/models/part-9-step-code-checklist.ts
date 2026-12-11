@@ -121,7 +121,7 @@ export const Part9StepCodeChecklistModel = types.snapshotProcessor(
       },
       get defaultFormValues() {
         const snapshot = getSnapshot(self)
-        return renameKeys(
+        const values = renameKeys(
           { buildingCharacteristicsSummary: "buildingCharacteristicsSummaryAttributes" },
           R.pick(
             [
@@ -149,6 +149,30 @@ export const Part9StepCodeChecklistModel = types.snapshotProcessor(
             snapshot
           )
         )
+        // MST stores dates as epoch ms. The date picker and the API need a Date.
+        const formValues = {
+          ...values,
+          completedAt: snapshot.completedAt == null ? null : new Date(snapshot.completedAt),
+        }
+
+        // HUB-5472: Rev. 7 four open heating/cooling lines — pad without dropping existing rows.
+        // Read the snapshot: renameKeys is untyped and returns {}.
+        const OPEN_LINE_COUNT = 4
+        const bcs = snapshot.buildingCharacteristicsSummary
+        if (!bcs) return formValues
+
+        const lines = [...(bcs.spaceHeatingCoolingLines || [])]
+        while (lines.length < OPEN_LINE_COUNT) {
+          lines.push({ details: null, performanceType: null, performanceValue: null })
+        }
+
+        return {
+          ...formValues,
+          buildingCharacteristicsSummaryAttributes: {
+            ...bcs,
+            spaceHeatingCoolingLines: lines,
+          },
+        }
       },
       isComplete(key: TPart9NavLinkKey): boolean {
         return self.sectionCompletionStatus[key]?.complete
