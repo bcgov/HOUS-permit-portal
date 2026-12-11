@@ -1,4 +1,4 @@
-import { Box, Center } from "@chakra-ui/react"
+import { Box } from "@chakra-ui/react"
 import { observer } from "mobx-react-lite"
 import React, { lazy, Suspense, useEffect } from "react"
 import { useTranslation } from "react-i18next"
@@ -502,9 +502,8 @@ const RedirectScreen = lazy(() =>
 const Footer = lazy(() => import("../../shared/base/footer").then((module) => ({ default: module.Footer })))
 
 export const Navigation = observer(() => {
-  const { sessionStore, siteConfigurationStore, subscribeToUserChannel } = useMst()
+  const { sessionStore, subscribeToUserChannel } = useMst()
   const { isLoggingOut } = sessionStore
-  const { displaySitewideMessage, sitewideMessage } = siteConfigurationStore
   const { validateToken, isValidating } = sessionStore
   const { t } = useTranslation()
 
@@ -524,11 +523,6 @@ export const Navigation = observer(() => {
           <FlashMessage />
         </Box>
       </Box>
-      {displaySitewideMessage && (
-        <Center h={16} bg="theme.yellowLight" zIndex={1500}>
-          {sitewideMessage}
-        </Center>
-      )}
       <NavBar />
       <QaToolsPopout />
 

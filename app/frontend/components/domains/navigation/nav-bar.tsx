@@ -1,4 +1,17 @@
-import { Box, Container, Flex, HStack, Heading, Image, Link, Show, Spacer, Text, VStack } from "@chakra-ui/react"
+import {
+  Box,
+  Center,
+  Container,
+  Flex,
+  HStack,
+  Heading,
+  Image,
+  Link,
+  Show,
+  Spacer,
+  Text,
+  VStack,
+} from "@chakra-ui/react"
 import { Buildings, Tray, Warning } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import * as R from "ramda"
@@ -166,7 +179,8 @@ export const NavBar = observer(function NavBar() {
 
 const NavBarContent = observer(function NavBarContent() {
   const { t } = useTranslation()
-  const { sessionStore, userStore, notificationStore, uiStore } = useMst()
+  const { sessionStore, userStore, notificationStore, siteConfigurationStore, uiStore } = useMst()
+  const { displaySitewideMessage, sitewideMessage } = siteConfigurationStore
 
   const { currentUser } = userStore
   const { loggedIn } = sessionStore
@@ -188,6 +202,11 @@ const NavBarContent = observer(function NavBarContent() {
         transform="translateY(calc(var(--app-navbar-offset) - var(--app-navbar-height)))"
         transition="transform var(--app-navbar-transition)"
       >
+        {displaySitewideMessage && (
+          <Center h={16} bg="theme.yellowLight">
+            {sitewideMessage}
+          </Center>
+        )}
         <Box
           as="nav"
           w="full"
