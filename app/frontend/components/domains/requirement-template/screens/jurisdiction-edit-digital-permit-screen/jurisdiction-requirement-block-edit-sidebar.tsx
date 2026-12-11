@@ -275,11 +275,18 @@ const MainView = ({
 
                       return (
                         <Box key={requirementField.id} borderRadius={"md"} bg={"theme.blueLight"} px={4} py={3}>
-                          <Flex align="center" justify="space-between" mb={1}>
-                            <Text fontWeight="bold" fontSize="sm">
+                          <Flex align="center" gap={2} mb={1} minW={0}>
+                            <Text fontWeight="bold" fontSize="sm" flex="1" minW={0}>
                               {requirementField.label}
                             </Text>
-                            <Tag size="sm" variant="solid" colorScheme={isOptional ? "gray" : "blue"}>
+                            <Tag
+                              size="sm"
+                              flexShrink={0}
+                              maxW="none"
+                              whiteSpace="nowrap"
+                              variant="solid"
+                              colorScheme={isOptional ? "gray" : "blue"}
+                            >
                               {isOptional ? t("ui.optional") : t("ui.required")}
                             </Tag>
                           </Flex>
