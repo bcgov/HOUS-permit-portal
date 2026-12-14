@@ -82,7 +82,7 @@ gem "exception_notification", "~> 5.0.1"
 gem "nokogiri", ">= 1.19.7"
 gem "rdoc", ">= 6.6.3.1"
 gem "uri", ">= 1.0.4"
-gem "rack", "~> 3.2.8"
+gem "rack", "~> 3.2.9"
 gem "rack-proxy", "~> 1.0.3"
 gem "simple-feed", "~> 3.2.0"
 # For external api docs
