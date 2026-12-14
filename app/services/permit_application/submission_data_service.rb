@@ -9,10 +9,7 @@ class PermitApplication::SubmissionDataService
     submission_data ||= permit_application.submission_data
 
     filtered_submission =
-      filter_submission_data_based_on_user_permissions(
-        submission_data: submission_data,
-        user: current_user
-      )
+      filter_submission_data(submission_data, edit_permissions(current_user))
 
     completion_section_value =
       submission_data.dig("data", PermitApplication::COMPLETION_SECTION_KEY)
@@ -38,19 +35,29 @@ class PermitApplication::SubmissionDataService
     end
 
     permit_application.with_lock do
-      permissions_filtered_submission_data =
-        filter_submission_data_based_on_user_permissions(
-          submission_data: permit_application_params[:submission_data],
-          user: current_user
+      permissions = edit_permissions(current_user)
+      unless permissions == :all
+        fields = [:submission_data]
+        if permit_application_params.key?(:step_code_stage) &&
+             permissions&.include?(
+               permit_application.energy_step_code_requirement_block_id
+             )
+          fields << :step_code_stage
+        end
+        permit_application_params = permit_application_params.slice(*fields)
+      end
+
+      filtered_submission =
+        filter_submission_data(
+          permit_application_params[:submission_data],
+          permissions
         )
 
       merged_submission_data = permit_application.submission_data.deep_dup
 
       merged_submission_data["data"] ||= {}
 
-      permissions_filtered_submission_data[
-        "data"
-      ]&.each do |section_key, section_values|
+      filtered_submission["data"].each do |section_key, section_values|
         merged_submission_data["data"][section_key] ||= {}
 
         section_values.each do |key, value|
@@ -66,16 +73,17 @@ class PermitApplication::SubmissionDataService
 
   private
 
-  def filter_submission_data_based_on_user_permissions(submission_data:, user:)
+  def edit_permissions(user)
+    return :all if user.blank?
+
+    permit_application.submission_requirement_block_edit_permissions(
+      user_id: user.id
+    )
+  end
+
+  def filter_submission_data(submission_data, permissions)
     formatted_data = submission_data&.deep_dup || { "data" => {} }
     formatted_data["data"] ||= {}
-
-    return formatted_data unless user.present?
-
-    permissions =
-      permit_application.submission_requirement_block_edit_permissions(
-        user_id: user.id
-      )
 
     return formatted_data if permissions == :all
 

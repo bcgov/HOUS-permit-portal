@@ -102,7 +102,7 @@ RSpec.describe "project grants", type: :request do
   describe "a block grant" do
     before { grant_block! }
 
-    it "opens that application, hides the other block, and drops the other block's save" do
+    it "opens that application and saves only the granted answers" do
       allow(AutomatedCompliance::AutopopulateJob).to receive(:perform_async)
       sign_in standard_user
 
@@ -115,9 +115,21 @@ RSpec.describe "project grants", type: :request do
 
       expect(response).to have_http_status(:forbidden)
 
+      original =
+        application.attributes.slice(
+          "permit_project_id",
+          "template_version_id",
+          "nickname",
+          "step_code_stage"
+        )
       patch "/api/permit_applications/#{application.id}",
             params: {
               permit_application: {
+                permit_project_id: create(:permit_project).id,
+                template_version_id:
+                  create(:template_version, status: :draft).id,
+                nickname: "Stale name",
+                step_code_stage: "as_built",
                 submission_data: {
                   data: {
                     site: {
@@ -132,9 +144,30 @@ RSpec.describe "project grants", type: :request do
             as: :json
 
       expect(response).to have_http_status(:ok)
-      saved = application.reload.submission_data.dig("data", "site")
+      expect(application.reload.attributes).to include(original)
+      saved = application.submission_data.dig("data", "site")
       expect(saved).to include("answer|RB#{granted_block_id}" => "yes")
       expect(saved).not_to have_key("answer|RB#{other_block_id}")
+    end
+
+    it "lets an energy block editor change the checklist stage but not the nickname" do
+      grant_block!(application, other_block_id)
+      sign_in standard_user
+      original_name = application.nickname
+
+      patch "/api/permit_applications/#{application.id}",
+            params: {
+              permit_application: {
+                step_code_stage: "as_built",
+                nickname: "Stale name"
+              }
+            },
+            headers: headers,
+            as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(application.reload.step_code_stage).to eq("as_built")
+      expect(application.nickname).to eq(original_name)
     end
 
     it "downloads and uploads only the granted block, including the zip" do
@@ -735,7 +768,7 @@ RSpec.describe "project grants", type: :request do
       expect(response).to have_http_status(:forbidden)
     end
 
-    it "lets a Limited member with an application grant reach submit and see every block" do
+    it "lets a Limited member with an application grant edit the draft, see every block and reach submit" do
       sign_in owner
       post "/api/permit_applications/#{application.id}/project_grants",
            params: {
@@ -755,6 +788,17 @@ RSpec.describe "project grants", type: :request do
         granted_block_id,
         other_block_id
       )
+
+      patch "/api/permit_applications/#{application.id}",
+            params: {
+              permit_application: {
+                nickname: "Updated by application editor"
+              }
+            },
+            headers: headers,
+            as: :json
+      expect(response).to have_http_status(:ok)
+      expect(application.reload.nickname).to eq("Updated by application editor")
 
       post "/api/permit_applications/#{application.id}/submit",
            params: {
