@@ -163,6 +163,33 @@ RSpec.describe PermitApplication, type: :model do
     end
   end
 
+  describe "#notifiable_users" do
+    it "stops notifying the draft contact when cleared" do
+      draft = create(:permit_application)
+      expect(draft.notifiable_users.pluck(:id)).to eq([draft.submitter_id])
+
+      draft.update!(submitter_membership: nil)
+      expect(draft.notifiable_users.pluck(:id)).to be_empty
+    end
+
+    it "keeps reviewers when a submitted application has no contact" do
+      application = create(:permit_application, :newly_submitted)
+      reviewer =
+        create(:user, :reviewer, jurisdiction: application.jurisdiction)
+      application.update!(submitter_membership: nil)
+
+      expect(application.notifiable_users.pluck(:id)).to eq([reviewer.id])
+    end
+
+    it "excludes a display-only submitter snapshot" do
+      draft = create(:permit_application)
+      draft.remember_user!
+      draft.update!(submitter_membership: nil)
+
+      expect(draft.notifiable_users.pluck(:id)).to be_empty
+    end
+  end
+
   describe "associations" do
     subject { build_stubbed(:permit_application) }
 

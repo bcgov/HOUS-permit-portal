@@ -633,15 +633,10 @@ class Api::PermitApplicationsController < Api::ApplicationController
     @permit_application = relation.find(params[:id])
   end
 
-  def permit_application_params # params for submitters
+  # The project is set at creation. Only update_version changes the template.
+  def permit_application_params
     params.require(:permit_application).permit(
-      :template_version_id,
-      :jurisdiction_id,
-      :full_address,
       :nickname,
-      :pin,
-      :pid,
-      :permit_project_id,
       :step_code_stage,
       submission_data: {
       }
@@ -714,7 +709,7 @@ class Api::PermitApplicationsController < Api::ApplicationController
         @permit_application.supporting_documents,
         user: current_user
       )
-    allowed = allowed_documents == false ? [] : allowed_documents.map(&:id)
+    allowed = allowed_documents.map(&:id)
     if requested && (requested.map(&:to_s) - allowed.map(&:to_s)).any?
       raise Pundit::NotAuthorizedError
     end

@@ -734,6 +734,7 @@ export interface IProjectAccess {
   viewApplication: boolean
   editApplication: boolean
   submitApplication: boolean
+  manageApplicationAccess: boolean
   deleteStepCode: boolean
   manageMeetings: boolean
   viewProjectNotes: boolean

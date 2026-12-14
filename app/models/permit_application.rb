@@ -47,8 +47,6 @@ class PermitApplication < ApplicationRecord
            prefix: :template,
            allow_nil: true
 
-  attr_accessor :front_end_form_update
-
   has_many :submission_versions, dependent: :destroy
   has_many :project_grants, dependent: :destroy
   has_many :notes, as: :noteable, dependent: :destroy
@@ -217,12 +215,8 @@ class PermitApplication < ApplicationRecord
 
     return [] if permissions.blank?
 
-    supporting_documents.select do |s|
-      return false if s.data_key.blank?
-
-      rb_id = s.data_key[/RB([a-zA-Z0-9\-]+)/, 1]
-
-      permissions.include?(rb_id)
+    supporting_documents.select do |document|
+      permissions.include?(block_id_from_data_key(document.data_key))
     end
   end
 
@@ -371,11 +365,13 @@ class PermitApplication < ApplicationRecord
     collaborators.any?
   end
 
-  # :all is Full or Expanded on this project. A list is a Limited member's
-  # block grants on this application. nil is everyone else. The form, save,
-  # supporting-file, and revision-request readers already honor those three.
+  # :all includes Full, Expanded and an application grant. A list is a Limited
+  # member's block grants on this application. nil is everyone else.
   def submission_requirement_block_edit_permissions(user_id:)
-    user = User.find_by(id: user_id)
+    submission_permissions_for(User.find_by(id: user_id))
+  end
+
+  def submission_permissions_for(user)
     return nil unless user
     return :all if project_access_for(user).edit_application?
     return :all if application_granted_to?(user)
@@ -510,25 +506,34 @@ class PermitApplication < ApplicationRecord
   end
 
   def notifiable_users
-    relevant_collaborators = [submitter]
+    [submitter_membership&.user].compact + notifiable_review_staff
+  end
 
-    if submitted?
-      relevant_collaborators =
-        relevant_collaborators +
-          (
-            jurisdiction&.review_managers || []
-          ) if jurisdiction&.review_managers.present?
-      relevant_collaborators =
-        relevant_collaborators +
-          (
-            jurisdiction&.regional_review_managers || []
-          ) if jurisdiction&.regional_review_managers.present?
-      relevant_collaborators =
-        relevant_collaborators +
-          (jurisdiction&.reviewers || []) if jurisdiction&.reviewers.present?
+  def broadcast_supporting_documents
+    each_submission_audience do |ids, user|
+      payload =
+        PermitApplicationBlueprint.render_as_hash(
+          self,
+          view: :supporting_docs_update,
+          current_user: user,
+          full_package: user.nil?
+        )
+      push_application_update(ids, :update_supporting_documents, payload)
     end
+  end
 
-    relevant_collaborators
+  def broadcast_compliance
+    each_submission_audience do |ids, user|
+      payload =
+        PermitApplicationBlueprint.render_as_hash(
+          self,
+          view: :compliance_update,
+          current_user: user
+        )
+      # The open form and the stored compliance summary must see the same fields.
+      payload[:front_end_form_update] = payload[:formatted_compliance_data]
+      push_application_update(ids, :update_compliance, payload)
+    end
   end
 
   def set_template_version
@@ -952,6 +957,39 @@ class PermitApplication < ApplicationRecord
   end
 
   private
+
+  def notifiable_review_staff
+    return [] unless submitted? && jurisdiction
+
+    jurisdiction.managers + jurisdiction.reviewers
+  end
+
+  # Being the contact does not grant submission access. Render restricted
+  # updates separately from the full payload for authorized reviewers.
+  def each_submission_audience
+    full_ids = notifiable_review_staff.map(&:id)
+    contact = submitter_membership&.user
+    if contact
+      case submission_permissions_for(contact)
+      when :all
+        full_ids |= [contact.id]
+      when Array
+        full_ids.delete(contact.id)
+        yield [contact.id], contact
+      end
+    end
+
+    yield full_ids, nil if full_ids.any?
+  end
+
+  def push_application_update(user_ids, event, payload)
+    WebsocketBroadcaster.push_update_to_relevant_users(
+      user_ids,
+      Constants::Websockets::Events::PermitApplication::DOMAIN,
+      Constants::Websockets::Events::PermitApplication::TYPES.fetch(event),
+      payload
+    )
+  end
 
   def latest_submission_submitter
     submission_versions

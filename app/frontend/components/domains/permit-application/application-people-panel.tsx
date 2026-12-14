@@ -64,8 +64,8 @@ export const ApplicationPeoplePanel = observer(function ApplicationPeoplePanel({
   const canChange =
     !readOnly &&
     Boolean(
-      permitApplication.currentUserAccess?.editApplication ??
-        permitProjectStore.currentPermitProject?.currentUserAccess?.editApplication
+      permitApplication.currentUserAccess?.manageApplicationAccess ??
+        project?.currentUserAccess?.manageApplicationAccess
     )
   const options = blockOptions(permitApplication.formJson)
   const fullPeople = people.filter((person) => person.access !== EProjectAccess.limited)

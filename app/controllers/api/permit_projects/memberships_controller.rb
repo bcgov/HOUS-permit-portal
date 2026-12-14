@@ -12,7 +12,7 @@ class Api::PermitProjects::MembershipsController < Api::ApplicationController
     authorize @permit_project, :show?
     perform_project_membership_search
 
-    render_success @project_membership_search.results,
+    render_success @project_membership_search.to_a,
                    nil,
                    {
                      blueprint: ProjectMembershipBlueprint,

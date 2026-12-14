@@ -5,23 +5,7 @@ RSpec.describe AutomatedCompliance::DigitalSealValidatorJob, type: :job do
   before { Sidekiq::Testing.fake! }
 
   it "runs the validator and broadcasts a compliance update" do
-    permit_application =
-      instance_double(
-        "PermitApplication",
-        id: "pa1",
-        formatted_compliance_data: {
-          ok: true
-        },
-        notifiable_users: double("UsersRel", pluck: ["u1"]),
-        assign_attributes: true
-      )
-    allow(PermitApplication).to receive(:find).with("pa1").and_return(
-      permit_application
-    )
-    allow(permit_application).to receive(:reload).and_return(permit_application)
-    allow(DigitalSealChecks).to receive(:new).with(
-      permit_application
-    ).and_return(instance_double(DigitalSealChecks, pending_documents: []))
+    permit_application = create(:permit_application)
 
     validator =
       instance_double("AutomatedCompliance::DigitalSealValidator", call: true)
@@ -30,15 +14,16 @@ RSpec.describe AutomatedCompliance::DigitalSealValidatorJob, type: :job do
     ).and_return(validator)
 
     allow(WebsocketBroadcaster).to receive(:push_update_to_relevant_users)
-    allow(PermitApplicationBlueprint).to receive(:render_as_hash).and_return(
-      { "x" => 1 }
-    )
-
-    described_class.new.perform("pa1")
+    described_class.new.perform(permit_application.id)
 
     expect(validator).to have_received(:call).with(permit_application)
     expect(WebsocketBroadcaster).to have_received(
       :push_update_to_relevant_users
+    ).with(
+      [permit_application.submitter_id],
+      anything,
+      :update_compliance,
+      hash_including(id: permit_application.id, front_end_form_update: {})
     )
   end
 
