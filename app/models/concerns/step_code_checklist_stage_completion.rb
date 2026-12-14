@@ -64,6 +64,26 @@ module StepCodeChecklistStageCompletion
     end
   end
 
+  # A fresh PDF completes the stage. Incomplete sections leave the checklist
+  # draft and do not raise, so a finished PDF is not retried.
+  def mark_complete_from_fresh_report
+    reload
+    return if complete?
+
+    sections = (section_completion_status || {}).deep_dup
+    report =
+      (sections["report"] || { "relevant" => true }).with_indifferent_access
+    sections["report"] = report.merge("complete" => true)
+    self.section_completion_status = sections
+    unless all_relevant_sections_complete?
+      reload
+      return
+    end
+
+    self.status = :complete
+    reload unless save
+  end
+
   private
 
   def sync_stage_completed_at

@@ -1,6 +1,10 @@
 require "rails_helper"
 
 RSpec.describe SupportingDocumentsZipper do
+  # Dir.mktmpdir needs this parent. The examples stub the existence check
+  # and mkdir_p, and CI has no leftover tmp/zipfiles.
+  before { FileUtils.mkdir_p(Rails.root.join("tmp", "zipfiles")) }
+
   describe "#perform" do
     let(:submitter) do
       instance_double("User", first_name: "Jane", last_name: "Doe")

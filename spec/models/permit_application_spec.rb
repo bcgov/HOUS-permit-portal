@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe PermitApplication, type: :model do
   include ActiveSupport::Testing::TimeHelpers
+
   describe "associations" do
     subject { build_stubbed(:permit_application) }
 
@@ -23,23 +24,6 @@ RSpec.describe PermitApplication, type: :model do
                issued: 6,
                withdrawn: 7
              )
-    end
-  end
-
-  describe ".unviewed" do
-    it "returns unviewed submitted applications, oldest first" do
-      older = create(:permit_application, :newly_submitted)
-      older.update_column(:created_at, 10.days.ago)
-
-      newer = create(:permit_application, :newly_submitted)
-      newer.update_column(:created_at, 2.days.ago)
-
-      viewed = create(:permit_application, :newly_submitted)
-      viewed.update_column(:viewed_at, Time.current)
-
-      create(:permit_application)
-
-      expect(PermitApplication.unviewed.pluck(:id)).to eq([older.id, newer.id])
     end
   end
 

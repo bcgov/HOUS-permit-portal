@@ -112,13 +112,6 @@ class PermitApplication < ApplicationRecord
   scope :with_submitter_role,
         -> { joins(:submitter).where(users: { role: "submitter" }) }
 
-  scope :unviewed,
-        -> do
-          where(status: submitted_statuses, viewed_at: nil).order(
-            created_at: :asc
-          )
-        end
-
   COMPLETION_SECTION_KEY = "section-completion-key"
 
   def public_record?
