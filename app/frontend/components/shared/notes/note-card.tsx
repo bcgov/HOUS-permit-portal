@@ -20,7 +20,7 @@ export const NoteCard = observer(({ note, label, footer }: NoteCardProps) => {
   const attachments = note.noteAttachmentDocuments ?? []
 
   return (
-    <Box border="1px" borderColor="border.light" borderRadius="md" p={4}>
+    <Box id={`note-${note.id}`} border="1px" borderColor="border.light" borderRadius="md" p={4}>
       <VStack align="stretch" spacing={2}>
         <HStack spacing={3} align="baseline">
           <Text fontWeight="bold">{note.authorName}</Text>

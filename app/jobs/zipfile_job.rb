@@ -29,17 +29,7 @@ class ZipfileJob
         permit_application.enqueue_package_ready_webhooks(submission_version)
       end
 
-      WebsocketBroadcaster.push_update_to_relevant_users(
-        permit_application.notifiable_users.pluck(:id),
-        Constants::Websockets::Events::PermitApplication::DOMAIN,
-        Constants::Websockets::Events::PermitApplication::TYPES[
-          :update_supporting_documents
-        ],
-        PermitApplicationBlueprint.render_as_hash(
-          permit_application.reload,
-          { view: :supporting_docs_update }
-        )
-      )
+      permit_application.reload.broadcast_supporting_documents
 
       # ponytail: until_executed lock is still held inside perform, so a sibling
       # submit's enqueue is rejected. after_unlock re-runs if a version appeared
