@@ -714,7 +714,7 @@ class Api::PermitApplicationsController < Api::ApplicationController
         @permit_application.supporting_documents,
         user: current_user
       )
-    allowed = allowed_documents == false ? [] : allowed_documents.map(&:id)
+    allowed = allowed_documents.map(&:id)
     if requested && (requested.map(&:to_s) - allowed.map(&:to_s)).any?
       raise Pundit::NotAuthorizedError
     end

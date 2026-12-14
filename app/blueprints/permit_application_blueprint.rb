@@ -69,13 +69,34 @@ class PermitApplicationBlueprint < Blueprinter::Base
     field :allowed_manual_transitions, default: []
   end
 
-  view :base do
-    include_view :summary
+  view :submission_package do
     fields :zipfile_size,
            :zipfile_name,
-           :zipfile_url,
            :missing_pdfs,
            :report_generation_issues
+
+    field :zipfile_url do |pa, options|
+      if options[:full_package] || options[:project_access]&.view_application?
+        next pa.zipfile_url
+      end
+
+      user = options[:current_user]
+      next unless user
+
+      case pa.submission_requirement_block_edit_permissions(user_id: user.id)
+      when :all
+        pa.zipfile_url
+      when nil
+        if user.super_admin? || user.review_staff_of?(pa.jurisdiction_id)
+          pa.zipfile_url
+        end
+      end
+    end
+  end
+
+  view :base do
+    include_view :summary
+    include_view :submission_package
 
     association :submission_versions,
                 blueprint: SubmissionVersionBlueprint,
@@ -102,6 +123,7 @@ class PermitApplicationBlueprint < Blueprinter::Base
 
   view :jurisdiction_review_inbox do
     include_view :base
+    field :zipfile_url
 
     association :supporting_documents, blueprint: SupportingDocumentBlueprint
     association :permit_collaborations,
@@ -232,6 +254,7 @@ class PermitApplicationBlueprint < Blueprinter::Base
   view :jurisdiction_review_extended do
     include_view :extended
     # reinclude fields to show all data for reviewers, which were filtered out in the extended view due to collaboration
+    field :zipfile_url
     field :form_json
     field :submission_data do |pa, _options|
       pa.formatted_submission_data
@@ -353,12 +376,7 @@ class PermitApplicationBlueprint < Blueprinter::Base
 
   view :supporting_docs_update do
     identifier :id
-
-    fields :missing_pdfs,
-           :report_generation_issues,
-           :zipfile_size,
-           :zipfile_name,
-           :zipfile_url
+    include_view :submission_package
 
     association :supporting_documents,
                 blueprint: SupportingDocumentBlueprint do |pa, options|

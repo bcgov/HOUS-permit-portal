@@ -217,12 +217,8 @@ class PermitApplication < ApplicationRecord
 
     return [] if permissions.blank?
 
-    supporting_documents.select do |s|
-      return false if s.data_key.blank?
-
-      rb_id = s.data_key[/RB([a-zA-Z0-9\-]+)/, 1]
-
-      permissions.include?(rb_id)
+    supporting_documents.select do |document|
+      permissions.include?(block_id_from_data_key(document.data_key))
     end
   end
 
@@ -510,25 +506,24 @@ class PermitApplication < ApplicationRecord
   end
 
   def notifiable_users
-    relevant_collaborators = [submitter]
+    [submitter] + notifiable_review_staff
+  end
 
-    if submitted?
-      relevant_collaborators =
-        relevant_collaborators +
-          (
-            jurisdiction&.review_managers || []
-          ) if jurisdiction&.review_managers.present?
-      relevant_collaborators =
-        relevant_collaborators +
-          (
-            jurisdiction&.regional_review_managers || []
-          ) if jurisdiction&.regional_review_managers.present?
-      relevant_collaborators =
-        relevant_collaborators +
-          (jurisdiction&.reviewers || []) if jurisdiction&.reviewers.present?
+  def broadcast_supporting_documents
+    full_ids = notifiable_review_staff.map(&:id)
+    contact = submitter_membership&.user
+    if contact
+      # Being the contact does not grant access to the submission.
+      case submission_requirement_block_edit_permissions(user_id: contact.id)
+      when :all
+        full_ids |= [contact.id]
+      when Array
+        full_ids.delete(contact.id)
+        push_supporting_documents([contact.id], current_user: contact)
+      end
     end
 
-    relevant_collaborators
+    push_supporting_documents(full_ids, full_package: true) if full_ids.any?
   end
 
   def set_template_version
@@ -952,6 +947,27 @@ class PermitApplication < ApplicationRecord
   end
 
   private
+
+  def notifiable_review_staff
+    return [] unless submitted? && jurisdiction
+
+    jurisdiction.managers + jurisdiction.reviewers
+  end
+
+  def push_supporting_documents(user_ids, **options)
+    WebsocketBroadcaster.push_update_to_relevant_users(
+      user_ids,
+      Constants::Websockets::Events::PermitApplication::DOMAIN,
+      Constants::Websockets::Events::PermitApplication::TYPES[
+        :update_supporting_documents
+      ],
+      PermitApplicationBlueprint.render_as_hash(
+        self,
+        view: :supporting_docs_update,
+        **options
+      )
+    )
+  end
 
   def latest_submission_submitter
     submission_versions

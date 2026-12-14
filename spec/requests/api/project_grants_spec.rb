@@ -305,7 +305,7 @@ RSpec.describe "project grants", type: :request do
     end
   end
 
-  describe "revision responses" do
+  describe "a submitted application" do
     let(:submitted) do
       create(
         :permit_application,
@@ -315,6 +315,118 @@ RSpec.describe "project grants", type: :request do
         jurisdiction: jurisdiction,
         template_version: application.template_version
       )
+    end
+
+    context "with a ready package and a block-only submitter" do
+      let(:version) { submitted.latest_submission_version }
+      let!(:block_grant) { grant_block!(submitted) }
+      let(:upload) do
+        create(
+          :supporting_document,
+          permit_application: submitted,
+          data_key: "site|RB#{granted_block_id}|plan_file"
+        )
+      end
+      let!(:pdf) do
+        create(
+          :supporting_document,
+          permit_application: submitted,
+          submission_version: version,
+          data_key: SupportingDocument::APPLICATION_PDF_DATA_KEY
+        )
+      end
+
+      before do
+        submitted.update!(submitter_membership: standard_membership)
+        version.update_columns(
+          package_ready_at: Time.current,
+          zipfile_data: {
+            "id" => "full.zip",
+            "storage" => "store",
+            "metadata" => {
+              "filename" => "full.zip"
+            }
+          },
+          submission_data: {
+            data: {
+              site: {
+                upload.data_key => [{ model_id: upload.id }]
+              }
+            }
+          }
+        )
+      end
+
+      def expect_block_files_only(payload)
+        expect(payload["zipfile_url"]).to be_nil
+        %w[
+          supporting_documents
+          all_submission_version_completed_supporting_documents
+        ].each do |key|
+          expect(payload.fetch(key).pluck("id")).to eq([upload.id])
+        end
+      end
+
+      it "withholds the ZIP and application PDF until an application grant is added" do
+        sign_in standard_user
+        get "/api/permit_applications/#{submitted.id}", headers: headers
+        expect(response).to have_http_status(:ok)
+        expect_block_files_only(json_response.fetch("data"))
+
+        get "/api/s3/params/download",
+            params: {
+              model: "SupportingDocument",
+              modelId: pdf.id
+            },
+            headers: headers
+        expect(response).to have_http_status(:forbidden)
+
+        post "/api/permit_applications/#{submitted.id}/download_supporting_documents_zip",
+             params: {
+               supporting_document_ids: [pdf.id]
+             },
+             headers: headers,
+             as: :json
+        expect(response).to have_http_status(:forbidden)
+
+        create(
+          :project_grant,
+          :application,
+          project_membership: standard_membership,
+          permit_application: submitted
+        )
+        get "/api/permit_applications/#{submitted.id}", headers: headers
+        data = json_response.fetch("data")
+        expect(data["zipfile_url"]).to be_present
+        expect(data["supporting_documents"].pluck("id")).to include(pdf.id)
+      end
+
+      it "sends only block files to the submitter and the full package to reviewers" do
+        reviewer = create(:user, :reviewer, jurisdiction: jurisdiction)
+        updates = Hash.new { |hash, id| hash[id] = [] }
+        allow(WebsocketBroadcaster).to receive(
+          :push_update_to_relevant_users
+        ) do |ids, _, event, payload|
+          next unless event == :update_supporting_documents
+
+          ids.each { |id| updates[id] << payload.deep_stringify_keys }
+        end
+        job = ZipfileJob.new
+        allow(job).to receive(:build_packages)
+        job.perform(submitted.id)
+
+        expect(updates[standard_user.id].size).to eq(1)
+        expect_block_files_only(updates[standard_user.id].first)
+        review = updates[reviewer.id].fetch(0)
+        expect(review["zipfile_url"]).to be_present
+        expect(review["supporting_documents"].pluck("id")).to include(pdf.id)
+
+        block_grant.destroy!
+        updates.clear
+        job.perform(submitted.id)
+        expect(updates).not_to have_key(standard_user.id)
+        expect(updates).to have_key(reviewer.id)
+      end
     end
 
     it "limits a field response to the granted block and keeps submission actions on an application grant" do

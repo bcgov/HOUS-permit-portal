@@ -57,17 +57,7 @@ module PrintReports
           end
         # Preserve the original readiness event: recovery never sends a second
         # package-ready webhook. Normal generation handles first publication.
-        WebsocketBroadcaster.push_update_to_relevant_users(
-          application.notifiable_users.map(&:id),
-          Constants::Websockets::Events::PermitApplication::DOMAIN,
-          Constants::Websockets::Events::PermitApplication::TYPES[
-            :update_supporting_documents
-          ],
-          PermitApplicationBlueprint.render_as_hash(
-            application.reload,
-            view: :supporting_docs_update
-          )
-        )
+        application.reload.broadcast_supporting_documents
         results
       end
     end
