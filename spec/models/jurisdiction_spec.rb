@@ -514,6 +514,57 @@ RSpec.describe Jurisdiction, type: :model do
     end
   end
 
+  describe "#unviewed_permit_applications" do
+    it "returns live newly submitted and resubmitted applications, oldest first" do
+      jurisdiction = create(:sub_district)
+      sandbox = jurisdiction.sandboxes.published.first
+
+      older =
+        create(:permit_application, :resubmitted, jurisdiction: jurisdiction)
+      older.update_column(:created_at, 10.days.ago)
+
+      opened =
+        create(
+          :permit_application,
+          :newly_submitted,
+          jurisdiction: jurisdiction
+        )
+      opened.update_column(:created_at, 2.days.ago)
+      opened
+        .submission_versions
+        .order(:created_at)
+        .last
+        .update!(viewed_at: Time.current)
+
+      create(
+        :permit_application,
+        :newly_submitted,
+        jurisdiction: jurisdiction,
+        sandbox: sandbox
+      )
+
+      %i[
+        in_review
+        approved
+        issued
+        withdrawn
+        revisions_requested
+      ].each do |status|
+        application =
+          create(
+            :permit_application,
+            :newly_submitted,
+            jurisdiction: jurisdiction
+          )
+        application.update_column(:status, PermitApplication.statuses[status])
+      end
+
+      expect(jurisdiction.unviewed_permit_applications.pluck(:id)).to eq(
+        [older.id, opened.id]
+      )
+    end
+  end
+
   it "audits inbox_enabled changes" do
     jurisdiction = create(:sub_district)
 

@@ -373,8 +373,15 @@ class Jurisdiction < ApplicationRecord
       .count
   end
 
+  # Weekly reviewer reminder: live applications still waiting for a reviewer
+  # to start work. Training Mode projects have a sandbox. in_review and later
+  # are already past "new submission".
   def unviewed_permit_applications
-    permit_applications.kept.unviewed
+    permit_applications
+      .kept
+      .live
+      .where(status: PermitApplication.intake_statuses)
+      .order(created_at: :asc)
   end
 
   def submission_inbox_set_up?
