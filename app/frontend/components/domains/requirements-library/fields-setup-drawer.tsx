@@ -60,11 +60,11 @@ export const FieldsSetupDrawer = observer(function FieldsSetupMenu({
           {t("ui.add")}
         </Button>
       )}
-      <Drawer isOpen={isOpen} placement="left" onClose={onClose} finalFocusRef={btnRef}>
+      <Drawer variant="inModal" isOpen={isOpen} placement="left" onClose={onClose} finalFocusRef={btnRef}>
         <DrawerOverlay />
         <DrawerContent maxW={"700px"}>
           <DrawerCloseButton fontSize={"xs"} />
-          <DrawerHeader color={"greys.white"} backgroundColor={"theme.blueAlt"} p={6} pt={10} fontSize={"2xl"}>
+          <DrawerHeader color={"greys.white"} backgroundColor={"theme.blueAlt"} p={6} fontSize={"2xl"}>
             {t("ui.add")}...
           </DrawerHeader>
 
