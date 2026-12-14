@@ -736,7 +736,12 @@ RSpec.describe PermitHubMailer, type: :mailer do
   end
 
   it "reminds reviewer and resource update" do
-    contact = instance_double("SubmissionContact", email: "r@example.com")
+    contact =
+      instance_double(
+        "SubmissionContact",
+        email: "r@example.com",
+        jurisdiction: instance_double("Jurisdiction")
+      )
     mailer.remind_reviewer(contact, [instance_double("PermitApplication")])
 
     allow(Resource).to receive(:where).and_return([])

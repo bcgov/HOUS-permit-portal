@@ -515,13 +515,17 @@ RSpec.describe Jurisdiction, type: :model do
   end
 
   describe "#unviewed_permit_applications" do
-    it "returns live newly submitted and resubmitted applications, oldest first" do
+    it "returns live newly submitted and resubmitted applications, longest with us first" do
       jurisdiction = create(:sub_district)
       sandbox = jurisdiction.sandboxes.published.first
 
       older =
         create(:permit_application, :resubmitted, jurisdiction: jurisdiction)
-      older.update_column(:created_at, 10.days.ago)
+      older.update_columns(
+        created_at: 10.days.ago,
+        queue_time_seconds: 3.days.to_i,
+        queue_clock_started_at: nil
+      )
 
       opened =
         create(
@@ -529,7 +533,11 @@ RSpec.describe Jurisdiction, type: :model do
           :newly_submitted,
           jurisdiction: jurisdiction
         )
-      opened.update_column(:created_at, 2.days.ago)
+      opened.update_columns(
+        created_at: 2.days.ago,
+        queue_time_seconds: 20.days.to_i,
+        queue_clock_started_at: nil
+      )
       opened
         .submission_versions
         .order(:created_at)
@@ -559,8 +567,8 @@ RSpec.describe Jurisdiction, type: :model do
         application.update_column(:status, PermitApplication.statuses[status])
       end
 
-      expect(jurisdiction.unviewed_permit_applications.pluck(:id)).to eq(
-        [older.id, opened.id]
+      expect(jurisdiction.unviewed_permit_applications.map(&:id)).to eq(
+        [opened.id, older.id]
       )
     end
   end

@@ -375,13 +375,13 @@ class Jurisdiction < ApplicationRecord
 
   # Weekly reviewer reminder: live applications still waiting for a reviewer
   # to start work. Training Mode projects have a sandbox. in_review and later
-  # are already past "new submission".
+  # are already past "new submission". Longest days_in_queue first.
   def unviewed_permit_applications
     permit_applications
       .kept
       .live
       .where(status: PermitApplication.intake_statuses)
-      .order(created_at: :asc)
+      .sort_by { |application| -application.days_in_queue }
   end
 
   def submission_inbox_set_up?
