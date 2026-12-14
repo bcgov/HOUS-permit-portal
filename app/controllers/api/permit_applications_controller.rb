@@ -631,15 +631,10 @@ class Api::PermitApplicationsController < Api::ApplicationController
       end
   end
 
-  def permit_application_params # params for submitters
+  # The project is set at creation. Only update_version changes the template.
+  def permit_application_params
     params.require(:permit_application).permit(
-      :template_version_id,
-      :jurisdiction_id,
-      :full_address,
       :nickname,
-      :pin,
-      :pid,
-      :permit_project_id,
       :step_code_stage,
       submission_data: {
       }
