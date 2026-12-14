@@ -191,7 +191,7 @@ RSpec.describe ProjectMembership, type: :model do
     expect(membership.resolved_project_contact_email).to eq("first@example.com")
 
     user.update_column(:email, "later@example.com")
-    user.reload
+    membership.reload
 
     expect(membership.resolved_project_contact_email).to eq("later@example.com")
   end

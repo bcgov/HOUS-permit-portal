@@ -88,16 +88,12 @@ RSpec.describe Api::Concerns::Search::ProjectMemberships,
       it "returns this project's memberships, including the creator" do
         controller.perform_project_membership_search
 
-        expect(
-          controller.instance_variable_get(:@project_membership_search).results
-        ).to contain_exactly(
+        expect(search_results).to contain_exactly(
           creator_membership,
           architect_membership,
           builder_membership
         )
-        expect(
-          controller.instance_variable_get(:@project_membership_search).results
-        ).not_to include(other_membership)
+        expect(search_results).not_to include(other_membership)
       end
     end
 
@@ -107,9 +103,7 @@ RSpec.describe Api::Concerns::Search::ProjectMemberships,
       it "returns that member" do
         controller.perform_project_membership_search
 
-        expect(
-          controller.instance_variable_get(:@project_membership_search).results
-        ).to contain_exactly(architect_membership)
+        expect(search_results).to contain_exactly(architect_membership)
       end
     end
 
@@ -119,9 +113,7 @@ RSpec.describe Api::Concerns::Search::ProjectMemberships,
       it "returns the creator membership" do
         controller.perform_project_membership_search
 
-        expect(
-          controller.instance_variable_get(:@project_membership_search).results
-        ).to contain_exactly(creator_membership)
+        expect(search_results).to contain_exactly(creator_membership)
       end
     end
 
@@ -133,9 +125,10 @@ RSpec.describe Api::Concerns::Search::ProjectMemberships,
       it "returns members with that access" do
         controller.perform_project_membership_search
 
-        expect(
-          controller.instance_variable_get(:@project_membership_search).results
-        ).to contain_exactly(creator_membership, architect_membership)
+        expect(search_results).to contain_exactly(
+          creator_membership,
+          architect_membership
+        )
       end
     end
 
@@ -154,9 +147,7 @@ RSpec.describe Api::Concerns::Search::ProjectMemberships,
       it "returns members tagged with that role" do
         controller.perform_project_membership_search
 
-        expect(
-          controller.instance_variable_get(:@project_membership_search).results
-        ).to contain_exactly(builder_membership)
+        expect(search_results).to contain_exactly(builder_membership)
       end
     end
 
@@ -290,9 +281,7 @@ RSpec.describe Api::Concerns::Search::ProjectMemberships,
       it "keeps the default membership set" do
         controller.perform_project_membership_search
 
-        expect(
-          controller.instance_variable_get(:@project_membership_search).results
-        ).to contain_exactly(
+        expect(search_results).to contain_exactly(
           creator_membership,
           architect_membership,
           builder_membership
@@ -318,6 +307,6 @@ RSpec.describe Api::Concerns::Search::ProjectMemberships,
   end
 
   def search_results
-    controller.instance_variable_get(:@project_membership_search).results
+    controller.instance_variable_get(:@project_membership_search).to_a
   end
 end
