@@ -5,6 +5,7 @@ import { FormLabel } from "./components/form-label"
 import { Heading } from "./components/heading"
 import { Input } from "./components/input"
 import { Link } from "./components/link"
+import { Modal } from "./components/modal"
 import { Radio } from "./components/radio"
 import { Select } from "./components/select"
 import { Table } from "./components/table"
@@ -92,7 +93,7 @@ const styles = {
   },
 }
 
-const components = { Button, FormLabel, Heading, Input, Link, Select, Text, Table, Radio, Tag, Tabs, Drawer }
+const components = { Button, FormLabel, Heading, Input, Link, Modal, Select, Text, Table, Radio, Tag, Tabs, Drawer }
 const overrides = { styles, colors, fonts, fontSizes, sizes, radii, space, shadows, components }
 
 export const theme = extendTheme(overrides)
