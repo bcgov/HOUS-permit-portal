@@ -219,6 +219,7 @@ export interface IFormIORequirement {
   input?: true
   validation?: { required: boolean }
   label: string
+  hideLabel?: boolean
   widget?: any
   action?: string
   customClass?: string

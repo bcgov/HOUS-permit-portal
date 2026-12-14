@@ -4,7 +4,7 @@ import { t } from "i18next"
 import { observer } from "mobx-react-lite"
 import React, { useEffect, useState } from "react"
 import { Controller, FormProvider, useForm } from "react-hook-form"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 import { useMst } from "../../../setup/root"
 import { EFlashMessageStatus } from "../../../types/enums"
 import { ISiteOption } from "../../../types/types"
@@ -47,6 +47,12 @@ export const NewPermitProjectScreen = observer(() => {
   const [useProfileInfo, setUseProfileInfo] = useState(false)
   const { isSubmitting } = formState
   const navigate = useNavigate()
+  const location = useLocation()
+  const requestedBackTo = (location.state as { backTo?: unknown } | null)?.backTo
+  const backTo =
+    typeof requestedBackTo === "string" && requestedBackTo.startsWith("/") && !requestedBackTo.startsWith("//")
+      ? requestedBackTo
+      : "/projects"
   const { isSandboxActive } = sandboxStore
 
   const jurisdictionId = watch("jurisdictionId")
@@ -108,8 +114,8 @@ export const NewPermitProjectScreen = observer(() => {
   return (
     <Container maxW="container.lg" py={10}>
       <Flex direction="column" gap={6}>
-        <RouterLinkButton variant="link" to="/projects" leftIcon={<CaretLeft size={24} />}>
-          {t("permitProject.back")}
+        <RouterLinkButton variant="link" to={backTo} leftIcon={<CaretLeft size={24} />}>
+          {backTo === "/projects" ? t("permitProject.back") : t("ui.back")}
         </RouterLinkButton>
         <Heading mb={6}>{t("permitProject.new.title")}</Heading>
       </Flex>

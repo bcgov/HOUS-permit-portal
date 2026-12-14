@@ -2,6 +2,7 @@ import { Divider, Heading, HStack, Link, Text, VStack } from "@chakra-ui/react"
 import { Files, Info, Steps } from "@phosphor-icons/react"
 import React, { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useLocation } from "react-router-dom"
 import { IJurisdiction } from "../../../models/jurisdiction"
 import { RouterLink } from "../../shared/navigation/router-link"
 import StepCodeAddressSearch from "../../shared/step-code-address-search"
@@ -12,6 +13,7 @@ interface IStepCodeLookupToolProps {
 
 export const StepCodeLookupTool = ({ showJurisdictionOnPage = false }: IStepCodeLookupToolProps) => {
   const { t } = useTranslation()
+  const location = useLocation()
   const [jurisdiction, setJurisdiction] = useState<IJurisdiction | null>(null)
   const [searchedAddress, setSearchedAddress] = useState<string>("")
   const [showError, setShowError] = useState(false)
@@ -68,7 +70,7 @@ export const StepCodeLookupTool = ({ showJurisdictionOnPage = false }: IStepCode
           {jurisdiction.inboxEnabled ? (
             <>
               <Divider />
-              <RouterLink to={`/projects/new`}>
+              <RouterLink to="/projects/new" state={{ backTo: `${location.pathname}${location.search}` }}>
                 <HStack spacing={4}>
                   <Files size={24} color="var(--chakra-colors-semantic-files)" />
                   <Text as="span" textDecoration="underline" fontSize="lg">

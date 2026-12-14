@@ -3,6 +3,19 @@ import { ESortDirection } from "../types/enums"
 import { ISort } from "../types/types"
 import { parseBoolean, setQueryParam } from "../utils/utility-functions"
 
+// Page that still contains the first row of currentPage after countPerPage changes.
+export function pageForCountChange(
+  currentPage: number,
+  countPerPage: number,
+  nextCountPerPage: number,
+  totalCount?: number | null
+) {
+  const firstIndex = (currentPage - 1) * countPerPage
+  const page = Math.floor(firstIndex / nextCountPerPage) + 1
+  if (totalCount == null) return page
+  return Math.min(page, Math.max(1, Math.ceil(totalCount / nextCountPerPage)))
+}
+
 interface IFetchOptions {
   reset?: boolean
   page?: number
@@ -119,8 +132,10 @@ export const createSearchModel = <TSortField, TFetchOptions extends IFetchOption
         return yield self.fetchData({ page, ...opts })
       }),
       handleCountPerPageChange: flow(function* (countPerPage: number, opts?: TFetchOptions) {
+        const page = pageForCountChange(self.currentPage, self.countPerPage, countPerPage, self.totalCount)
+        self.setCurrentPage(page)
         self.setCountPerPage(countPerPage)
-        return yield self.fetchData({ countPerPage, ...opts })
+        return yield self.fetchData({ ...opts, page, countPerPage })
       }),
       resetAll() {
         self.resetPages()

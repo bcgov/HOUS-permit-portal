@@ -166,9 +166,38 @@ RSpec.describe PrintReports::Generation do
     expect(doc.step_code_id).to eq(step_code.id)
     expect(doc.file_data["storage"]).to eq("store")
     expect(doc.stale).to be false
+    expect(checklist).not_to be_complete
+    expect(checklist.stage_completed_at).to be_nil
     expect(NotificationService).to have_received(
       :publish_step_code_report_generated_event
     ).with(doc)
+  end
+
+  it "marks the checklist complete when the other sections are already complete" do
+    step_code = create(:part_9_step_code)
+    checklist = step_code.current_checklist
+    sections = Part9StepCode::Checklist.fully_complete_section_completion_status
+    sections["report"] = sections["report"].merge("complete" => false)
+    checklist.update!(section_completion_status: sections)
+    allow(NotificationService).to receive(
+      :publish_step_code_report_generated_event
+    )
+
+    described_class.new.step_code(
+      step_code,
+      checklist,
+      filename: "standalone.pdf"
+    )
+
+    checklist.reload
+    expect(checklist).to be_complete
+    expect(checklist.stage_completed_at).to be_present
+    expect(checklist.section_completion_status.dig("report", "complete")).to be(
+      true
+    )
+    expect(NotificationService).to have_received(
+      :publish_step_code_report_generated_event
+    )
   end
 
   it "does not publish a standalone result after its source changes" do
@@ -184,6 +213,8 @@ RSpec.describe PrintReports::Generation do
       described_class.new.step_code(step_code, checklist, filename: "stale.pdf")
     }.to raise_error(PrintReports::Renderer::Error, /changed/)
     expect(checklist.reload.report_document).to be_nil
+    expect(checklist).not_to be_complete
+    expect(checklist.stage_completed_at).to be_nil
   end
 
   it "runs real conversion through attachments and the ZIP job",

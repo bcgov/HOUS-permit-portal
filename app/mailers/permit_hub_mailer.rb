@@ -496,6 +496,7 @@ class PermitHubMailer < ApplicationMailer
 
   def remind_reviewer(submission_contact, permit_applications)
     @permit_applications = permit_applications
+    @jurisdiction = submission_contact.jurisdiction
     send_mail(email: submission_contact.email, template_key: "remind_reviewer")
   end
 

@@ -1,4 +1,5 @@
 import { Center, Flex, FormLabel, Hide, Show, VStack } from "@chakra-ui/react"
+import { t } from "i18next"
 import { observer } from "mobx-react-lite"
 import React, { Suspense, useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
@@ -14,7 +15,6 @@ import { FloatingHelpDrawer } from "../../../shared/floating-help-drawer"
 import { ProjectInformation } from "../project-information"
 import { StepCodeSubNavBar } from "../step-code-sub-nav-bar"
 import { useRedirectAttachedStepCode } from "../use-redirect-attached-step-code"
-import { DrawingsWarning } from "./drawings-warning"
 import { FormSection } from "./form-section"
 import { Info } from "./info"
 import { Sidebar } from "./sidebar"
@@ -22,6 +22,10 @@ import { defaultSectionCompletionStatus } from "./sidebar/nav-sections"
 import { SideBarDrawer } from "./sidebar/side-bar-drawer"
 import { Title } from "./title"
 import { usePart9Navigation } from "./use-part-9-navigation"
+
+function isMissingDesignPackage(message: string) {
+  return /design package|file is missing/i.test(message)
+}
 
 export const Part9StepCodeForm = observer(function Part9StepCodeForm() {
   const {
@@ -91,11 +95,16 @@ export const Part9StepCodeForm = observer(function Part9StepCodeForm() {
             <VStack spacing={8} align="start" maxW="780px" w="full">
               <Title />
               <Info />
-              {permitApplicationId && <DrawingsWarning />}
               <CustomMessageBox
                 status={EFlashMessageStatus.error}
-                title="Part 9 Step Code could not be started"
-                description={createError}
+                title={
+                  isMissingDesignPackage(createError)
+                    ? t("stepCode.missingDesignPackage.title")
+                    : t("stepCode.createErrorTitle")
+                }
+                description={
+                  isMissingDesignPackage(createError) ? t("stepCode.missingDesignPackage.description") : createError
+                }
               />
             </VStack>
           </Center>

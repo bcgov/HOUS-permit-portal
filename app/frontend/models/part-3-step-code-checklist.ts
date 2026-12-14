@@ -257,18 +257,12 @@ export const Part3StepCodeChecklistModel = types
       if (key === "report" && !self.canMarkComplete) return false
 
       const values: Record<string, any> = { sectionCompletionStatus: updatedStatus }
-      if (key === "report") {
-        values.status = EStepCodeChecklistStatus.complete
-      }
 
       const requestOptions = key === "stepCodeSummary" ? { reportGenerationRequested: true } : undefined
 
       const response = yield self.environment.api.updatePart3Checklist(self.id, values, requestOptions)
       if (response.ok) {
         self.sectionCompletionStatus = updatedStatus
-        if (key === "report") {
-          self.status = EStepCodeChecklistStatus.complete
-        }
         if (key !== "report") {
           self.markReportDocumentStale()
         }

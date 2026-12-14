@@ -768,6 +768,10 @@ RSpec.describe "Api::PermitProjects", type: :request do
                {
                  template_version_id: template_version.id,
                  jurisdiction_id: permit_project.jurisdiction_id
+               },
+               {
+                 template_version_id: template_version.id,
+                 jurisdiction_id: permit_project.jurisdiction_id
                }
              ]
            },
@@ -775,7 +779,9 @@ RSpec.describe "Api::PermitProjects", type: :request do
            as: :json
 
       expect(response).to have_http_status(:bad_request)
-      expect(json_response.dig("meta", "message", "message")).to be_present
+      expect(json_response.dig("meta", "message", "message")).to eq(
+        "Something went wrong"
+      )
     end
 
     it "denies a Full member of a different project" do

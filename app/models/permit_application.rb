@@ -112,13 +112,6 @@ class PermitApplication < ApplicationRecord
   after_commit :mark_permit_project_as_unviewed, if: :status_changed_to_intake?
   after_commit :enqueue_permit_project_if_draft, if: :status_changed_to_intake?
 
-  scope :unviewed,
-        -> do
-          where(status: submitted_statuses, viewed_at: nil).order(
-            created_at: :asc
-          )
-        end
-
   COMPLETION_SECTION_KEY = "section-completion-key"
 
   # created_by is who created this application (a User or a Jurisdiction).

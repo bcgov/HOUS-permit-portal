@@ -38,17 +38,21 @@ async function checkForFrontendUpdate() {
   }
 }
 
+// Vite also emits preload errors for exceptions thrown while evaluating a module.
+function isModuleLoadError(error: unknown): error is TypeError {
+  if (!(error instanceof TypeError)) return false
+
+  return (
+    /^(Failed to fetch dynamically imported module:|error loading dynamically imported module:|Importing a module script failed\.)(?:\s|$)/.test(
+      error.message
+    ) || error.message.startsWith("'text/html' is not a valid JavaScript MIME type for module script '")
+  )
+}
+
 export function listenForFrontendUpdates() {
   window.addEventListener("vite:preloadError", (event) => {
-    // Vite also emits this event for exceptions thrown while evaluating a module.
     const { payload } = event as Event & { payload?: unknown }
-    if (
-      payload instanceof TypeError &&
-      /^(Failed to fetch dynamically imported module:|error loading dynamically imported module:|Importing a module script failed\.)(?:\s|$)/.test(
-        payload.message
-      ) &&
-      !updateChecks.has(payload)
-    ) {
+    if (isModuleLoadError(payload) && !updateChecks.has(payload)) {
       updateChecks.set(payload, checkForFrontendUpdate())
     }
   })

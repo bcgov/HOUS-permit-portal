@@ -15,17 +15,20 @@ interface IStepCodeAddressSearchForm {
 }
 
 interface IStepCodeAddressSearchProps {
+  initialAddress?: string | null
   onJurisdictionFound?: (jurisdiction: IJurisdiction | null, address?: string) => void
   setShowError: (show: boolean) => void
   showError: boolean
 }
 
 const StepCodeAddressSearch = observer(
-  ({ onJurisdictionFound, setShowError, showError }: IStepCodeAddressSearchProps) => {
+  ({ initialAddress, onJurisdictionFound, setShowError, showError }: IStepCodeAddressSearchProps) => {
     const { t } = useTranslation()
     const navigate = useNavigate()
-    const [selectedSite, setSelectedSite] = useState<number | null>(null)
-    const [selectedOption, setSelectedOption] = useState<IOption | null>(null)
+    const trimmedInitialAddress = initialAddress?.trim() || ""
+    const displayAddress = trimmedInitialAddress ? { label: trimmedInitialAddress, value: trimmedInitialAddress } : null
+    const [selectedSite, setSelectedSite] = useState<string | null>(null)
+    const [selectedOption, setSelectedOption] = useState<IOption | null>(displayAddress)
     const [searchKey, setSearchKey] = useState(0)
     const [manualJurisdiction, setManualJurisdiction] = useState<IJurisdiction | null>(null)
     const isMobile = useBreakpointValue({ base: true, md: false })
@@ -35,7 +38,7 @@ const StepCodeAddressSearch = observer(
 
     const methods = useForm<IStepCodeAddressSearchForm>({
       defaultValues: {
-        address: null,
+        address: displayAddress ?? undefined,
       },
     })
     const { control } = methods
@@ -88,7 +91,7 @@ const StepCodeAddressSearch = observer(
                 value={field.value}
                 onChange={(option) => {
                   field.onChange(option)
-                  setSelectedSite(option?.value as number)
+                  setSelectedSite(option?.value ?? null)
                   setSelectedOption(option)
                 }}
                 onButtonClick={handleCheckAddress}

@@ -9,6 +9,7 @@ import { build } from "vite"
 // Exercise the real composed models, including their circular references.
 const models = {
   RootStoreModel: "../stores/root-store.ts",
+  SiteConfigurationStoreModel: "../stores/site-configuration-store.ts",
   Part3StepCodeModel: "part-3-step-code.ts",
   Part9StepCodeModel: "part-9-step-code.ts",
   TemplateVersionModel: "template-version.ts",
@@ -42,7 +43,27 @@ const buildDir = mkdtempSync(join(tmpdir(), "bph-model-contracts-"))
 after(() => rmSync(buildDir, { recursive: true, force: true }))
 const modulePath = join(buildDir, "models.mjs")
 writeFileSync(modulePath, chunk.code)
-const { Part3StepCodeModel, Part9StepCodeModel, TemplateVersionModel } = await import(pathToFileURL(modulePath).href)
+const { Part3StepCodeModel, Part9StepCodeModel, SiteConfigurationStoreModel, TemplateVersionModel } = await import(
+  pathToFileURL(modulePath).href
+)
+
+for (const [description, invalidResponse] of [
+  ["a failed response with a null body", { ok: false, data: null }],
+  ["a successful response missing the configuration", { ok: true, data: {} }],
+]) {
+  test(`fetchSiteConfiguration returns false for ${description} and preserves existing settings`, async () => {
+    let response = { ok: true, data: { data: { sitewideMessage: "Existing message" } } }
+    const store = SiteConfigurationStoreModel.create({}, { api: { fetchSiteConfiguration: async () => response } })
+    // Let the store's automatic startup fetch apply the initial settings.
+    await new Promise(setImmediate)
+    assert.equal(store.configurationLoaded, true)
+
+    response = invalidResponse
+    assert.equal(await store.fetchSiteConfiguration(), false)
+    assert.equal(store.configurationLoaded, false)
+    assert.equal(store.sitewideMessage, "Existing message")
+  })
+}
 
 for (const [model, type, updateMethod] of [
   [Part3StepCodeModel, "Part3StepCode", "updatePart3Checklist"],

@@ -141,6 +141,9 @@ export const PermitApplicationStoreModel = types
           )
       }
 
+      // A summary (inbox recent applications) omits these associations.
+      // Writing `undefined` over the existing id clears them, and the review
+      // screen then crashes on `jurisdiction.externalApiEnabled`.
       return R.mergeRight(
         pad,
         R.reject(R.isNil, {

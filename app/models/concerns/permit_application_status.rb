@@ -49,6 +49,10 @@ module PermitApplicationStatus
       %w[newly_submitted resubmitted in_review]
     end
 
+    def self.intake_statuses
+      %w[newly_submitted resubmitted].freeze
+    end
+
     scope :submitted_at_least_once, -> { where.not(status: :new_draft) }
 
     aasm column: "status", enum: true, timestamp: true do
@@ -118,7 +122,7 @@ module PermitApplicationStatus
     end
 
     def intake?
-      newly_submitted? || resubmitted?
+      self.class.intake_statuses.include?(status)
     end
 
     def submitted?

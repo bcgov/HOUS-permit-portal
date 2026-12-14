@@ -149,12 +149,17 @@ export const Part9StepCodeChecklistModel = types.snapshotProcessor(
             snapshot
           )
         )
+        // MST stores dates as epoch ms. The date picker and the API need a Date.
+        const formValues = {
+          ...values,
+          completedAt: snapshot.completedAt == null ? null : new Date(snapshot.completedAt),
+        }
 
         // HUB-5472: Rev. 7 four open heating/cooling lines — pad without dropping existing rows.
         // Read the snapshot: renameKeys is untyped and returns {}.
         const OPEN_LINE_COUNT = 4
         const bcs = snapshot.buildingCharacteristicsSummary
-        if (!bcs) return values
+        if (!bcs) return formValues
 
         const lines = [...(bcs.spaceHeatingCoolingLines || [])]
         while (lines.length < OPEN_LINE_COUNT) {
@@ -162,7 +167,7 @@ export const Part9StepCodeChecklistModel = types.snapshotProcessor(
         }
 
         return {
-          ...values,
+          ...formValues,
           buildingCharacteristicsSummaryAttributes: {
             ...bcs,
             spaceHeatingCoolingLines: lines,
@@ -241,12 +246,10 @@ export const Part9StepCodeChecklistModel = types.snapshotProcessor(
         let updatedStatus = R.clone(self.sectionCompletionStatus)
         updatedStatus[key] = { complete: true, relevant: true }
 
+        if (key === "report" && !self.canMarkComplete) return false
+
         const values: Record<string, any> = { sectionCompletionStatus: updatedStatus }
         const requestOptions = key === "review" ? { reportGenerationRequested: true } : undefined
-        if (key === "report") {
-          if (!self.canMarkComplete) return false
-          values.status = EStepCodeChecklistStatus.complete
-        }
 
         const response = yield self.environment.api.updatePart9Checklist(self.id, values, requestOptions)
         if (response.ok) {
