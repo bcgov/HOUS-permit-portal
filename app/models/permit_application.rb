@@ -506,7 +506,7 @@ class PermitApplication < ApplicationRecord
   end
 
   def notifiable_users
-    [submitter] + notifiable_review_staff
+    [submitter_membership&.user].compact + notifiable_review_staff
   end
 
   def broadcast_supporting_documents
