@@ -246,12 +246,10 @@ export const Part9StepCodeChecklistModel = types.snapshotProcessor(
         let updatedStatus = R.clone(self.sectionCompletionStatus)
         updatedStatus[key] = { complete: true, relevant: true }
 
+        if (key === "report" && !self.canMarkComplete) return false
+
         const values: Record<string, any> = { sectionCompletionStatus: updatedStatus }
         const requestOptions = key === "review" ? { reportGenerationRequested: true } : undefined
-        if (key === "report") {
-          if (!self.canMarkComplete) return false
-          values.status = EStepCodeChecklistStatus.complete
-        }
 
         const response = yield self.environment.api.updatePart9Checklist(self.id, values, requestOptions)
         if (response.ok) {

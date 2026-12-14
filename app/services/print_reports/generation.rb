@@ -104,6 +104,7 @@ module PrintReports
           raise Renderer::Error,
                 "Checklist changed during PDF publication; retry required"
         end
+        checklist.mark_complete_from_fresh_report
         NotificationService.publish_step_code_report_generated_event(doc)
       end
     end
