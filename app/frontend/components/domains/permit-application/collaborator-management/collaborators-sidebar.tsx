@@ -223,7 +223,7 @@ const AssigneeAccordion = observer(function AssigneeAccordion({
                   notificationEmail ? (
                     <HStack spacing={4} className={"collaboratorCardEmailContainer"} display={"none"}>
                       <Text fontSize={"sm"} fontWeight={700}>
-                        {t("permitCollaboration.sidebar.assigneeEmail")}
+                        {t("user.email")}
                       </Text>
                       <Flex alignItems={"baseline"} color={"link"} onClick={(e) => e.stopPropagation()} flexGrow={1}>
                         <Envelope

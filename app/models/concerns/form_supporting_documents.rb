@@ -77,9 +77,9 @@ module FormSupportingDocuments
     doc_ids
   end
 
-  def formatted_compliance_data
-    # compliance data on the permit_applicaiton itself
-    joined = compliance_data
+  def formatted_compliance_data(permissions: :all)
+    # A single application can be rendered for different audiences.
+    joined = compliance_data.dup
 
     # compliance data for Energy Step Code
     # fetch the energy step_code from json
@@ -102,7 +102,11 @@ module FormSupportingDocuments
       .group_by { |sd| sd["data_key"] }
       .each { |key, value| joined[key] = value }
 
-    joined
+    return joined if permissions == :all
+
+    joined.select do |key, _|
+      permissions&.include?(block_id_from_data_key(key))
+    end
   end
 
   # for automated compliance fields

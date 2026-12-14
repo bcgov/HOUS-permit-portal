@@ -71,6 +71,22 @@ RSpec.describe DigitalSealChecks do
     expect(described_class.new(application).snapshot).to eq({})
   end
 
+  it "counts only visible blocks for a reader without changing submission readiness" do
+    pending = document
+    failed = document("status" => "failed")
+    save_uploads(reference(pending), reference(failed))
+    checks = described_class.new(application)
+    expect(checks.summary(permissions: ["other"])).to eq(
+      pending_count: 0,
+      failed_count: 0
+    )
+    expect(checks.summary(permissions: ["block"])).to eq(
+      pending_count: 1,
+      failed_count: 1
+    )
+    expect(checks.pending_documents).to eq([pending])
+  end
+
   it "does not accept a result for a replaced upload or another application's document" do
     old = document("status" => "success", "result" => [])
     foreign =
