@@ -72,6 +72,9 @@ export const FormModal = observer(function FormModal<T extends FieldValues>({
             // Default styles that can be overridden by modalProps or children
             w={"min(1170px, 95%)"}
             maxW={"full"}
+            // Start below the measured header, plus the usual 8px gap. The sitewide message
+            // lives in that header, so its height is included without a separate calculation.
+            sx={{ mt: "calc(var(--app-navbar-offset) + var(--chakra-space-2))" }}
             {...(modalProps?.size ? {} : { w: "min(1170px, 95%)", maxW: "full" })}
           >
             {typeof children === "function" ? children({ onClose: handleClose }) : children}
