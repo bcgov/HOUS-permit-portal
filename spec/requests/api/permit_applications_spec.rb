@@ -27,6 +27,17 @@ RSpec.describe "Api::PermitApplications", type: :request do
     )
   end
   let(:permit_project) { permit_application.permit_project }
+  let(:project_and_template_changes) do
+    other_project = create(:permit_project)
+    {
+      "permit_project_id" => other_project.id,
+      "template_version_id" => create(:template_version, status: :draft).id,
+      "jurisdiction_id" => other_project.jurisdiction_id,
+      "full_address" => "456 Other Street",
+      "pin" => "111222",
+      "pid" => "123456789"
+    }
+  end
 
   before do
     sign_in submitter
@@ -142,18 +153,20 @@ RSpec.describe "Api::PermitApplications", type: :request do
   end
 
   describe "PATCH /api/permit_applications/:id" do
-    it "updates a draft permit application" do
+    it "updates the nickname without changing the project, property or template" do
+      original =
+        permit_application.attributes.slice(*project_and_template_changes.keys)
       patch "/api/permit_applications/#{permit_application.id}",
             params: {
-              permit_application: {
-                nickname: "Updated Draft"
-              }
+              permit_application:
+                project_and_template_changes.merge(nickname: "Updated Draft")
             },
             headers: headers,
             as: :json
 
       expect(response).to have_http_status(:ok)
       expect(json_response.dig("data", "nickname")).to eq("Updated Draft")
+      expect(permit_application.reload.attributes).to include(original)
     end
 
     it "updates step_code_stage" do
@@ -350,10 +363,13 @@ RSpec.describe "Api::PermitApplications", type: :request do
       end
     end
 
-    it "submits the permit application" do
+    it "submits without changing the project, property or template" do
+      original =
+        permit_application.attributes.slice(*project_and_template_changes.keys)
       post "/api/permit_applications/#{permit_application.id}/submit",
            params: {
              permit_application: {
+               **project_and_template_changes,
                submission_data: {
                  data: {
                    "section-completion-key" => {
@@ -368,6 +384,7 @@ RSpec.describe "Api::PermitApplications", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(json_response).to include("data", "meta")
+      expect(permit_application.reload.attributes).to include(original)
     end
 
     it "submits when the permit type advises a project meeting" do
