@@ -9,7 +9,6 @@ class ReplaceSubmitterWithMembership < ActiveRecord::Migration[7.2]
                     on_delete: :nullify
                   }
 
-    # The submitter is the project owner, and that owner already has a membership.
     execute <<~SQL.squish
       UPDATE permit_applications
       SET submitter_membership_id = project_memberships.id
@@ -17,6 +16,14 @@ class ReplaceSubmitterWithMembership < ActiveRecord::Migration[7.2]
       WHERE project_memberships.permit_project_id = permit_applications.permit_project_id
         AND project_memberships.user_id = permit_applications.submitter_id
     SQL
+
+    unmatched = select_value(<<~SQL.squish).to_i
+      SELECT COUNT(*) FROM permit_applications
+      WHERE submitter_id IS NOT NULL AND submitter_membership_id IS NULL
+    SQL
+    if unmatched.positive?
+      raise "Cannot drop submitter_id: #{unmatched} application(s) have no matching submitter membership"
+    end
 
     # The person who submitted is the application's submitter, while that
     # column still exists. Later submits record the user who called submit.

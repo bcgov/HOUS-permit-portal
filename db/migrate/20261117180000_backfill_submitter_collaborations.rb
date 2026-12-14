@@ -29,6 +29,16 @@ class BackfillSubmitterCollaborations < ActiveRecord::Migration[7.2]
       "Submission collaboration is missing a project, a collaborator type, or an assigned block"
     )
 
+    # Owners are Full (2) and primary (1), even if also listed as collaborators.
+    execute <<~SQL.squish
+      INSERT INTO project_memberships (
+        user_id, permit_project_id, access, contact_designation, created_at, updated_at
+      )
+      SELECT owner_id, id, 2, 1, NOW(), NOW()
+      FROM permit_projects
+      WHERE owner_id IS NOT NULL
+    SQL
+
     execute <<~SQL.squish
       INSERT INTO project_memberships (
         id,
