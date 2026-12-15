@@ -110,6 +110,12 @@ RSpec.describe "project grants", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(block_ids_in(json_response["data"])).to eq([granted_block_id])
+      expect(json_response.dig("data", "current_user_access")).to include(
+        "view_application" => false,
+        "edit_application" => false,
+        "submit_application" => false,
+        "manage_application_access" => false
+      )
 
       get "/api/permit_applications/#{other_application.id}", headers: headers
 
@@ -431,6 +437,7 @@ RSpec.describe "project grants", type: :request do
         get "/api/permit_applications/#{submitted.id}", headers: headers
         data = json_response.fetch("data")
         expect(data["zipfile_url"]).to be_present
+        expect(data.dig("current_user_access", "view_application")).to be(true)
         expect(data["supporting_documents"].pluck("id")).to include(pdf.id)
       end
 
@@ -459,6 +466,110 @@ RSpec.describe "project grants", type: :request do
         job.perform(submitted.id)
         expect(updates).not_to have_key(standard_user.id)
         expect(updates).to have_key(reviewer.id)
+      end
+
+      context "with compliance results in two blocks" do
+        let(:other_key) { "site|RB#{other_block_id}|design_file" }
+        let(:other_upload) do
+          create(
+            :supporting_document,
+            permit_application: submitted,
+            data_key: other_key
+          )
+        end
+        let(:field_key) { "site|RB#{other_block_id}|address" }
+
+        before do
+          upload.update!(compliance_data: { status: "success", result: [] })
+          other_upload.update!(
+            compliance_data: {
+              status: "success",
+              result: [{ "signatureFieldName" => "Other signer" }]
+            }
+          )
+          submitted.update!(
+            compliance_data: {
+              field_key => "Other address"
+            },
+            submission_data: {
+              data: {
+                site: {
+                  upload.data_key => [
+                    { model_id: upload.id, id: upload.file_id }
+                  ],
+                  other_key => [
+                    { model_id: other_upload.id, id: other_upload.file_id }
+                  ]
+                }
+              }
+            }
+          )
+        end
+
+        it "returns only assigned compliance fields until a whole-application grant is added" do
+          sign_in standard_user
+          get "/api/permit_applications/#{submitted.id}", headers: headers
+          expect(response).to have_http_status(:ok)
+          expect(
+            json_response.dig("data", "formatted_compliance_data").keys
+          ).to eq([upload.data_key])
+
+          create(
+            :project_grant,
+            :application,
+            project_membership: standard_membership,
+            permit_application: submitted
+          )
+          get "/api/permit_applications/#{submitted.id}", headers: headers
+          data = json_response.dig("data", "formatted_compliance_data")
+          expect(data.fetch(field_key)).to eq("Other address")
+          expect(data.dig(other_key, 0, "signers", 0, "name")).to eq(
+            "Other signer"
+          )
+        end
+
+        [
+          AutomatedCompliance::DigitalSealValidatorJob,
+          AutomatedCompliance::AutopopulateJob
+        ].each do |worker|
+          it "scopes both #{worker} fields per recipient and stops updates on revocation" do
+            reviewer = create(:user, :reviewer, jurisdiction: jurisdiction)
+            allow_any_instance_of(
+              AutomatedCompliance::DigitalSealValidator
+            ).to receive(:call)
+            allow_any_instance_of(PermitApplication).to receive(
+              :automated_compliance_unique_unfilled_modules
+            ).and_return(["DigitalSealValidator"])
+            allow(AutomatedCompliance::DigitalSealValidatorJob).to receive(
+              :perform_async
+            )
+            updates = {}
+            allow(WebsocketBroadcaster).to receive(
+              :push_update_to_relevant_users
+            ) do |ids, _, event, payload|
+              next unless event == :update_compliance
+
+              ids.each { |id| updates[id] = payload.deep_stringify_keys }
+            end
+
+            worker.new.perform(submitted.id)
+            %w[formatted_compliance_data front_end_form_update].each do |key|
+              expect(updates.fetch(standard_user.id).fetch(key).keys).to eq(
+                [upload.data_key]
+              )
+              review = updates.fetch(reviewer.id).fetch(key)
+              expect(review.dig(other_key, 0, "signers", 0, "name")).to eq(
+                "Other signer"
+              )
+            end
+
+            block_grant.destroy!
+            updates.clear
+            worker.new.perform(submitted.id)
+            expect(updates).not_to have_key(standard_user.id)
+            expect(updates).to have_key(reviewer.id)
+          end
+        end
       end
     end
 
@@ -788,6 +899,24 @@ RSpec.describe "project grants", type: :request do
         granted_block_id,
         other_block_id
       )
+      expect(json_response.dig("data", "current_user_access")).to include(
+        "level" => "limited",
+        "view_application" => true,
+        "edit_application" => true,
+        "submit_application" => true,
+        "manage_application_access" => false,
+        "manage_member_standing" => false
+      )
+
+      get "/api/permit_projects/#{project.id}", headers: headers
+      expect(json_response.dig("data", "current_user_access")).to include(
+        "view_application" => false,
+        "edit_application" => false,
+        "submit_application" => false
+      )
+
+      get "/api/permit_applications/#{other_application.id}", headers: headers
+      expect(response).to have_http_status(:forbidden)
 
       patch "/api/permit_applications/#{application.id}",
             params: {

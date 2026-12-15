@@ -132,7 +132,7 @@ export const PermitApplicationModel = types.snapshotProcessor(
       canArchiveDraft: types.optional(types.boolean, false),
       // This application, including a block or application grant.
       canOpen: types.optional(types.boolean, false),
-      // The caller's project access, on the full application payload.
+      // Includes any whole-application grant. Managing access stays project-wide.
       currentUserAccess: types.maybeNull(types.frozen<IProjectAccess>()),
     })
     .extend(withEnvironment())
@@ -363,7 +363,7 @@ export const PermitApplicationModel = types.snapshotProcessor(
           return injectOptionalElectivesButtons(revisionModeFormJson, t("templateVersionPreview.viewOptionalElectives"))
         }
 
-        if (forSubmitterEdit && self.currentUserAccess?.editApplication) {
+        if (forSubmitterEdit && self.currentUserAccess?.manageApplicationAccess) {
           return stampEditAccessLinks(revisionModeFormJson, t("permitApplication.blockAccess.editAccess"))
         }
 

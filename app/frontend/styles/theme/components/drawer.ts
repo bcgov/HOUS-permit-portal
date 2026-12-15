@@ -1,3 +1,5 @@
+import { modalLayer } from "./modal"
+
 export const Drawer = {
   baseStyle: {
     dialogContainer: {
@@ -11,6 +13,12 @@ export const Drawer = {
     closeButton: {
       top: "calc(var(--app-navbar-offset) + var(--chakra-space-2))",
       transition: "top var(--app-navbar-transition)",
+    },
+  },
+  variants: {
+    inModal: {
+      ...modalLayer,
+      closeButton: { top: 6, color: "greys.white" },
     },
   },
 }

@@ -48,7 +48,7 @@ module AutomatedComplianceUtils
     end
   end
 
-  def digital_seal_checks
-    DigitalSealChecks.new(self).summary
+  def digital_seal_checks(permissions: :all)
+    DigitalSealChecks.new(self).summary(permissions: permissions)
   end
 end

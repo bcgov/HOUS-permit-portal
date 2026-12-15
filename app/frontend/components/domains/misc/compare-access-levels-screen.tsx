@@ -2,13 +2,15 @@ import { Box, Container, Flex, Heading, Table, Tbody, Td, Text, Th, Tr, Visually
 import { Check, Diamond, Minus } from "@phosphor-icons/react"
 import React from "react"
 import { useTranslation } from "react-i18next"
+import type { TTranslationResources } from "../../../i18n/i18n"
 import { EProjectAccess } from "../../../types/enums"
 
 type TMark = "yes" | "no" | "conditional"
 
 const COLUMNS = [EProjectAccess.limited, EProjectAccess.expanded, EProjectAccess.full] as const
 
-type TComparisonRow = { action: string } & Record<(typeof COLUMNS)[number], TMark>
+type TComparison = TTranslationResources["en"]["translation"]["compareAccessLevels"]
+type TComparisonRow = { action: keyof TComparison["actions"] } & Record<(typeof COLUMNS)[number], TMark>
 
 const MARK_FROM_CODE: Record<string, TMark> = { y: "yes", n: "no", c: "conditional" }
 
@@ -21,20 +23,14 @@ const MARK_LABEL = {
 } as const
 
 // marks are Limited, Expanded, Full: y can, n cannot, c only with extra access
-const row = (action: string, marks: string): TComparisonRow => ({
+const row = (action: TComparisonRow["action"], marks: string): TComparisonRow => ({
   action,
   limited: MARK_FROM_CODE[marks[0]],
   expanded: MARK_FROM_CODE[marks[1]],
   full: MARK_FROM_CODE[marks[2]],
 })
 
-const LEVELS = [
-  { access: EProjectAccess.limited, paragraphs: ["limitedBody1", "limitedBody2"] },
-  { access: EProjectAccess.expanded, paragraphs: ["expandedBody1", "expandedBody2"] },
-  { access: EProjectAccess.full, paragraphs: ["fullBody1", "fullBody2"] },
-] as const
-
-const SECTIONS: { surface: string; rows: TComparisonRow[] }[] = [
+const SECTIONS: { surface: keyof TComparison["surfaces"]; rows: TComparisonRow[] }[] = [
   {
     surface: "overview",
     rows: [
@@ -64,7 +60,7 @@ const SECTIONS: { surface: string; rows: TComparisonRow[] }[] = [
       row("deleteOrRestoreStepCode", "nyy"),
       row("assignRequirementBlock", "nyy"),
       row("assignSubmitPermission", "nyy"),
-      row("submitPermitApplication", "nyy"),
+      row("submitPermitApplication", "cyy"),
       row("removeAndArchiveDraft", "ncy"),
       row("restoreArchivedDraft", "nny"),
       row("respondToRevisionRequests", "cyy"),
@@ -144,14 +140,14 @@ export const CompareAccessLevelsScreen = () => {
           {t("compareAccessLevels.choosingIntro")}
         </Text>
         <VStack align="stretch" spacing={5} mt={7}>
-          {LEVELS.map((level) => (
-            <Box key={level.access}>
+          {COLUMNS.map((access) => (
+            <Box key={access}>
               <Heading as="h3" size="md" mb={2} color="text.primary">
-                {t(`permitProject.people.access.${level.access}`)}
+                {t(`permitProject.people.access.${access}`)}
               </Heading>
-              {level.paragraphs.map((paragraph) => (
+              {([1, 2] as const).map((paragraph) => (
                 <Text key={paragraph} fontSize="lg" lineHeight="1.68" color="text.secondary" mb={3.5} _last={{ mb: 0 }}>
-                  {t(`compareAccessLevels.${paragraph}`)}
+                  {t(`compareAccessLevels.${access}Body${paragraph}`)}
                 </Text>
               ))}
             </Box>

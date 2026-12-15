@@ -10,23 +10,7 @@ class AutomatedCompliance::DigitalSealValidatorJob
     AutomatedCompliance::DigitalSealValidator.new.call(permit_application)
 
     # Broadcast current answers, including files added during validation.
-    permit_application.reload
-
-    permit_application.assign_attributes(
-      front_end_form_update: permit_application.formatted_compliance_data
-    )
-
-    WebsocketBroadcaster.push_update_to_relevant_users(
-      permit_application.notifiable_users.pluck(:id),
-      Constants::Websockets::Events::PermitApplication::DOMAIN,
-      Constants::Websockets::Events::PermitApplication::TYPES[
-        :update_compliance
-      ],
-      PermitApplicationBlueprint.render_as_hash(
-        permit_application,
-        { view: :compliance_update }
-      )
-    )
+    permit_application.reload.broadcast_compliance
     @completed = true
   end
 

@@ -144,7 +144,7 @@ export const EditPermitApplicationScreen = observer(({}: IEditPermitApplicationS
   useEffect(() => {
     const handleEditBlockAccess = (event: Event) => {
       const requirementBlockId = (event as CustomEvent<{ requirementBlockId?: string }>).detail?.requirementBlockId
-      if (!currentPermitApplication?.currentUserAccess?.editApplication) return
+      if (!currentPermitApplication?.currentUserAccess?.manageApplicationAccess) return
       if (!requirementBlockId) return
       setPeopleOpen(false)
       setBlockAccessId(requirementBlockId)
@@ -174,7 +174,7 @@ export const EditPermitApplicationScreen = observer(({}: IEditPermitApplicationS
       document.removeEventListener("click", handleHeaderClick, true)
       document.removeEventListener("mousedown", handleHeaderClick, true)
     }
-  }, [currentPermitApplication?.currentUserAccess?.editApplication])
+  }, [currentPermitApplication?.currentUserAccess?.manageApplicationAccess])
 
   const handlePermitApplicationUpdate = (_event: ICustomEventMap[ECustomEvents.handlePermitApplicationUpdate]) => {
     if (formRef.current) {

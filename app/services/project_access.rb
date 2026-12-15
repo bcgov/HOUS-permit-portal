@@ -157,8 +157,14 @@ class ProjectAccess
     full_or_expanded?
   end
 
-  # The project payload. Same answers the policies use.
-  def to_h
+  # An application grant only changes the three whole-application permissions
+  # on that application's detail response. Assigning access stays project-wide.
+  def to_h(application: nil)
+    granted =
+      limited? && application.present? &&
+        application.permit_project_id == @project.id &&
+        application.application_granted_to?(@user)
+
     {
       level: level,
       edit_project: edit_project?,
@@ -166,9 +172,10 @@ class ProjectAccess
       manage_member_standing: manage_member_standing?,
       view_invitations: view_invitations?,
       add_application: add_application?,
-      view_application: view_application?,
-      edit_application: edit_application?,
-      submit_application: submit_application?,
+      view_application: view_application? || granted,
+      edit_application: edit_application? || granted,
+      submit_application: submit_application? || granted,
+      manage_application_access: assign_application?,
       delete_step_code: delete_step_code?,
       manage_meetings: manage_meetings?,
       view_project_notes: view_project_notes?,
@@ -195,6 +202,10 @@ class ProjectAccess
 
   def expanded?
     membership&.expanded? || false
+  end
+
+  def limited?
+    membership&.limited? || false
   end
 
   def full_or_expanded?

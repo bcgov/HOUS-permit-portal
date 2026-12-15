@@ -19,7 +19,7 @@ export const ProjectPeopleStoreModel = types
     types.model("ProjectPeopleStore", {
       tablePeople: types.array(types.frozen<IProjectMembership>()),
       currentUserMembership: types.maybeNull(types.frozen<IProjectMembership>()),
-      accessFilter: types.optional(types.array(types.string), []),
+      accessFilter: types.optional(types.array(types.enumeration(Object.values(EProjectAccess))), []),
       roleFilter: types.optional(types.array(types.string), []),
       roleTags: types.optional(types.array(types.string), []),
       primaryContactName: types.maybeNull(types.string),
