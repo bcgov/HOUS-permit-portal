@@ -287,7 +287,7 @@ const AvailableJurisdictionsMessageBox: React.FC = observer(() => {
             {t("landing.enabledCommunitiesDescription")}{" "}
             {tableJurisdictions.map((jurisdiction) => (
               <Text as="span" fontWeight="normal" key={jurisdiction.id} mr={2}>
-                <RouterLink color="black" to={`/jurisdictions/${jurisdiction.slug}`}>
+                <RouterLink color="black" to={`/jurisdictions/${jurisdiction.slug}/about`}>
                   {jurisdiction.qualifiedName}
                 </RouterLink>
               </Text>

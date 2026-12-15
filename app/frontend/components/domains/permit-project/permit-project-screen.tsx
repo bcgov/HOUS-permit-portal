@@ -107,10 +107,7 @@ export const PermitProjectScreen = observer(() => {
         : raw === "/applications" || raw.startsWith("/applications/")
           ? `/permits${raw.slice("/applications".length)}`
           : raw
-    navigate(
-      `/jurisdictions/${inboxSlug}/submission-inbox/projects/${permitProjectId}${inboxSubpath}${location.search}`,
-      { replace: true }
-    )
+    navigate(`/submission-inbox/projects/${permitProjectId}${inboxSubpath}${location.search}`, { replace: true })
   }, [inboxSlug, permitProjectId, currentPermitProject?.id, location.pathname, location.search, navigate])
 
   const onSubmit = async (data: { title: string }) => {

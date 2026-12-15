@@ -22,17 +22,14 @@ import { InboxPermitsTab } from "./inbox-permits-tab"
 
 export const InboxProjectDetailScreen = observer(() => {
   const { currentPermitProject, error } = usePermitProject()
-  const { jurisdictionId, permitProjectId } = useParams<{ jurisdictionId: string; permitProjectId: string }>()
+  const { permitProjectId } = useParams<{ permitProjectId: string }>()
   const { t } = useTranslation()
   const { siteConfigurationStore } = useMst()
   const projectMeetingsEnabled = Boolean(
     siteConfigurationStore.projectMeetingsEnabled && currentPermitProject?.jurisdiction?.projectMeetingsEnabled
   )
   // Derive from the URL, not store current — store lags during project switches and was redirecting to the wrong project.
-  const inboxProjectBasePath =
-    jurisdictionId && permitProjectId
-      ? `/jurisdictions/${jurisdictionId}/submission-inbox/projects/${permitProjectId}`
-      : null
+  const inboxProjectBasePath = permitProjectId ? `/submission-inbox/projects/${permitProjectId}` : null
 
   const TABS_DATA: ITabItem[] = useMemo(() => {
     if (!inboxProjectBasePath) return []
@@ -105,7 +102,7 @@ export const InboxProjectDetailScreen = observer(() => {
           <Flex align="center">
             <IconButton
               as={RouterLink}
-              to={`/jurisdictions/${jurisdictionId}/submission-inbox`}
+              to="/submission-inbox"
               aria-label={t("submissionInbox.projectDetail.backToInbox")}
               icon={<CaretLeft size={24} />}
               variant="ghost"

@@ -3,7 +3,6 @@ import { CaretRight, Info, SquaresFour, Steps } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { useParams } from "react-router-dom"
 import { ISearch } from "../../../../../lib/create-search-model"
 import { IPermitProject } from "../../../../../models/permit-project"
 import { useMst } from "../../../../../setup/root"
@@ -24,7 +23,6 @@ interface IProps {
 }
 
 export const InboxOverviewTab = observer(({ permitProject }: IProps) => {
-  const { jurisdictionId } = useParams<{ jurisdictionId: string }>()
   const {
     fullAddress,
     pid,
@@ -87,7 +85,11 @@ export const InboxOverviewTab = observer(({ permitProject }: IProps) => {
             />
 
             <VStack align="flex-start" spacing={4} mt={8}>
-              <RouterLinkButton variant="link" to={`/jurisdictions/${jurisdiction?.id}`} leftIcon={<Info size={24} />}>
+              <RouterLinkButton
+                variant="link"
+                to={`/jurisdictions/${jurisdiction?.id}/about`}
+                leftIcon={<Info size={24} />}
+              >
                 {t("permitProject.overview.checkPermitNeeds")}
               </RouterLinkButton>
               <RouterLinkButton
@@ -154,7 +156,7 @@ export const InboxOverviewTab = observer(({ permitProject }: IProps) => {
                 variant="tertiary"
                 fontWeight="bold"
                 rightIcon={<CaretRight />}
-                to={`/jurisdictions/${jurisdictionId}/submission-inbox/projects/${permitProject.id}/permits`}
+                to={`/submission-inbox/projects/${permitProject.id}/permits`}
               >
                 {t("submissionInbox.projectDetail.viewAllPermits")}
               </RouterLinkButton>

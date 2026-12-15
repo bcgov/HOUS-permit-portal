@@ -12,10 +12,11 @@ import { SectionBox } from "../../section-box"
 
 export const ConfigurationManagementScreen = observer(function ConfigurationManagementScreen() {
   const i18nPrefix = "home.configurationManagement"
-  const { currentJurisdiction, error } = useJurisdiction()
+  const { currentJurisdiction, error } = useJurisdiction("active")
   const { userStore } = useMst()
   const { currentUser } = userStore
   const isTechnicalSupport = currentUser?.isTechnicalSupport
+  if (!currentJurisdiction && !error) return <LoadingScreen />
   return error ? (
     <ErrorScreen error={error} />
   ) : (
@@ -63,7 +64,7 @@ export const ConfigurationManagementScreen = observer(function ConfigurationMana
                     description={t(`${i18nPrefix}.externalApiKeys.description`)}
                     linkText={t("ui.edit")}
                     icon={<Key size={24} />}
-                    href={`/jurisdictions/${currentJurisdiction.slug}/api-settings`}
+                    href="/configuration/api-settings"
                     h="full"
                   />
                 </GridItem>
@@ -75,7 +76,7 @@ export const ConfigurationManagementScreen = observer(function ConfigurationMana
                     description={t(`${i18nPrefix}.users.description`)}
                     linkText={t("ui.edit")}
                     icon={<Users size={24} />}
-                    href={`/jurisdictions/${currentJurisdiction.slug}/users`}
+                    href="/configuration/users"
                     h="full"
                     disableForSandbox
                   />
@@ -88,7 +89,7 @@ export const ConfigurationManagementScreen = observer(function ConfigurationMana
                     description={t(`${i18nPrefix}.stepCodeRequirements.description`)}
                     linkText={t("ui.edit")}
                     icon={<FileText size="24px" color="var(--chakra-colors-text-primary)" />}
-                    href="energy-step"
+                    href="/configuration/energy-step"
                     h="full"
                     disableForSandbox
                   />
@@ -101,7 +102,7 @@ export const ConfigurationManagementScreen = observer(function ConfigurationMana
                     description={t(`${i18nPrefix}.featureAccess.description`)}
                     linkText={t("ui.edit")}
                     icon={<SlidersHorizontal size="24px" color="var(--chakra-colors-text-link)" />}
-                    href="feature-access"
+                    href="/configuration/feature-access"
                     h="full"
                   />
                 </GridItem>
@@ -113,7 +114,7 @@ export const ConfigurationManagementScreen = observer(function ConfigurationMana
                     description={t(`${i18nPrefix}.resources.shortDescription`)}
                     linkText={t("ui.edit")}
                     icon={<Paperclip size={24} />}
-                    href="resources"
+                    href="/configuration/resources"
                     h="full"
                   />
                 </GridItem>
@@ -125,7 +126,7 @@ export const ConfigurationManagementScreen = observer(function ConfigurationMana
                     description={t(`${i18nPrefix}.myJurisdictionAboutPage.description`)}
                     linkText={t("ui.edit")}
                     icon={<Info size={24} />}
-                    href={`/jurisdictions/${currentJurisdiction.slug}`}
+                    href="/configuration/about"
                     h="full"
                   />
                 </GridItem>

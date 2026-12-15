@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { useParams } from "react-router-dom"
+import { activeStaffPath } from "../components/domains/navigation/jurisdiction-paths"
 import { ISearch } from "../lib/create-search-model"
 import { useMst } from "../setup/root"
 import { ESortDirection } from "../types/enums"
@@ -24,7 +25,8 @@ export const useSearch = (
   } = useMst()
 
   useEffect(() => {
-    if (!jurisdictionId) resetCurrentJurisdiction()
+    // Task URLs have no jurisdiction id. Clearing here would drop the membership the screen just loaded.
+    if (!jurisdictionId && !activeStaffPath(location.pathname)) resetCurrentJurisdiction()
     if (!permitApplicationId) resetCurrentPermitApplication()
   }, [jurisdictionId, permitApplicationId])
 

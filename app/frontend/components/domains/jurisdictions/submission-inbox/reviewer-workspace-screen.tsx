@@ -3,7 +3,7 @@ import { CalendarBlank, Tray } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React, { useMemo, useTransition } from "react"
 import { useTranslation } from "react-i18next"
-import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
+import { Navigate, useLocation, useNavigate } from "react-router-dom"
 import { useJurisdiction } from "../../../../hooks/resources/use-jurisdiction"
 import { useMst } from "../../../../setup/root"
 import { belowNavBarInFlow } from "../../../../styles/nav-bar-offset"
@@ -16,7 +16,6 @@ import { SubmissionsTabPanelContent } from "./submissions-tab-panel-content"
 
 export const ReviewerWorkspaceScreen = observer(function ReviewerWorkspaceScreen() {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
   const [isPending, startTransition] = useTransition()
@@ -35,12 +34,10 @@ export const ReviewerWorkspaceScreen = observer(function ReviewerWorkspaceScreen
   const meetingsUnreadCount = currentJurisdiction?.unviewedProjectMeetingsCount ?? 0
 
   const tabsData: IReviewerWorkspaceTabItem[] = useMemo(() => {
-    if (!jurisdictionId) return []
-
     const submissionsTab: IReviewerWorkspaceTabItem = {
       label: t("submissionInbox.submissions"),
       icon: Tray,
-      to: `/jurisdictions/${jurisdictionId}/submission-inbox`,
+      to: "/submission-inbox",
       tabIndex: 0,
       badgeCount: submissionsUnreadCount,
     }
@@ -52,21 +49,21 @@ export const ReviewerWorkspaceScreen = observer(function ReviewerWorkspaceScreen
       {
         label: t("submissionInbox.meetings"),
         icon: CalendarBlank,
-        to: `/jurisdictions/${jurisdictionId}/meetings`,
+        to: "/meetings",
         tabIndex: 1,
         badgeCount: meetingsUnreadCount,
       },
     ]
-  }, [jurisdictionId, projectMeetingsEnabled, submissionsUnreadCount, meetingsUnreadCount, t])
+  }, [projectMeetingsEnabled, submissionsUnreadCount, meetingsUnreadCount, t])
 
   if (error) return <ErrorScreen error={error} />
-  if (!currentJurisdiction || !jurisdictionId) return <LoadingScreen />
+  if (!currentJurisdiction) return <LoadingScreen />
   if (projectMeetingsFlagLoaded && !projectMeetingsEnabled && location.pathname.includes("/meetings")) {
-    return <Navigate to={`/jurisdictions/${jurisdictionId}/submission-inbox${location.search}`} replace />
+    return <Navigate to={`/submission-inbox${location.search}`} replace />
   }
 
   const getTabIndex = () => {
-    if (location.pathname.includes(`/jurisdictions/${jurisdictionId}/meetings`)) {
+    if (location.pathname.includes("/meetings")) {
       return tabsData.find((tab) => tab.to.endsWith("/meetings"))?.tabIndex ?? 0
     }
 

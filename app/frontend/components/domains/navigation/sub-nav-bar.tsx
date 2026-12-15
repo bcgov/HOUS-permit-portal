@@ -1,11 +1,13 @@
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, Container, Flex, FlexProps, Text } from "@chakra-ui/react"
 import { observer } from "mobx-react-lite"
-import React, { useEffect, useState } from "react"
+import React from "react"
 import { useTranslation } from "react-i18next"
-import { useLocation } from "react-router-dom"
+import { matchPath, useLocation } from "react-router-dom"
+import type { TTranslationResources } from "../../../i18n/i18n"
 import { useMst } from "../../../setup/root"
 import { isUUID, toCamelCase } from "../../../utils/utility-functions"
 import { RouterLinkButton } from "../../shared/navigation/router-link-button"
+import { jurisdictionBreadcrumbs } from "./jurisdiction-paths"
 
 export type TBreadcrumbSegment = { href: string; title: string }
 
@@ -51,49 +53,41 @@ const DynamicBreadcrumb = observer(({ path }: IDynamicBreadcrumbProps) => {
   const { t } = useTranslation()
   const rootStore = useMst()
 
-  const [breadcrumbs, setBreadcrumbs] = useState<TBreadcrumbSegment[]>([])
-
-  const FRIENDLY_SLUG_RESOURCES = ["jurisdictions", "videos"]
-
-  useEffect(() => {
-    // Get the current path and split into segments
-    // Filter out empty segments
-    const pathSegments = path.split("/").filter(Boolean)
-    // Create breadcrumb segments
-    const breadcrumbSegments = pathSegments.map((segment, index) => {
-      const href = "/" + pathSegments.slice(0, index + 1).join("/")
-      const previousSegment = pathSegments[index - 1]
-      const resourceNeeded = isUUID(segment) || FRIENDLY_SLUG_RESOURCES.includes(previousSegment)
-
-      const currentResourceMap: Record<string, string | undefined> = {
-        jurisdictions: rootStore.jurisdictionStore.currentJurisdiction?.name,
-        "permit-applications": rootStore.permitApplicationStore.currentPermitApplication?.number,
-        projects:
-          rootStore.permitProjectStore.currentPermitProject?.shortAddress ||
-          rootStore.permitProjectStore.currentPermitProject?.number,
-        meetings: t("site.breadcrumb.requestProjectMeeting"),
-        videos: rootStore.helpVideoStore.currentHelpVideo?.title,
-        "release-notes": rootStore.releaseNoteStore.currentReleaseNote?.displayLabel,
-      }
-
-      const title = resourceNeeded
-        ? currentResourceMap[previousSegment] || segment
-        : //@ts-ignore
-          t(`site.breadcrumb.${toCamelCase(segment)}`)
-
-      return { href, title }
+  const { currentJurisdiction } = rootStore.jurisdictionStore
+  const id = matchPath("/jurisdictions/:jurisdictionId/*", path)?.params.jurisdictionId
+  const name =
+    currentJurisdiction && (currentJurisdiction.id === id || currentJurisdiction.slug === id)
+      ? currentJurisdiction.name
+      : id
+  const label = (segment: string) => {
+    const key = /[-_]/.test(segment) ? toCamelCase(segment) : segment
+    return t(`site.breadcrumb.${key as keyof TTranslationResources["en"]["translation"]["site"]["breadcrumb"]}`, {
+      name,
     })
+  }
+  const trail = jurisdictionBreadcrumbs(path, rootStore.userStore.currentUser, name, label)
+  if (trail) return <SiteBreadcrumbs breadcrumbs={trail} />
 
-    setBreadcrumbs(breadcrumbSegments)
-  }, [
-    path,
-    rootStore.jurisdictionStore.currentJurisdiction?.id,
-    rootStore.helpVideoStore.currentHelpVideo?.id,
-    rootStore.permitApplicationStore.currentPermitApplication?.number,
-    rootStore.permitProjectStore.currentPermitProject?.number,
-    rootStore.releaseNoteStore.currentReleaseNote,
-  ])
-
+  const currentResourceMap: Record<string, string | undefined> = {
+    jurisdictions: name,
+    "permit-applications": rootStore.permitApplicationStore.currentPermitApplication?.number,
+    projects:
+      rootStore.permitProjectStore.currentPermitProject?.shortAddress ||
+      rootStore.permitProjectStore.currentPermitProject?.number,
+    meetings: t("site.breadcrumb.requestProjectMeeting"),
+    videos: rootStore.helpVideoStore.currentHelpVideo?.title,
+    "release-notes": rootStore.releaseNoteStore.currentReleaseNote?.displayLabel,
+  }
+  const segments = path.split("/").filter(Boolean)
+  const breadcrumbs = segments.map((segment, index) => {
+    const href = "/" + segments.slice(0, index + 1).join("/")
+    const previous = segments[index - 1]
+    const title =
+      isUUID(segment) || ["jurisdictions", "videos"].includes(previous)
+        ? currentResourceMap[previous] || segment
+        : label(segment)
+    return { href, title }
+  })
   return <SiteBreadcrumbs breadcrumbs={breadcrumbs} />
 })
 

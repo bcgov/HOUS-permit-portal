@@ -48,7 +48,7 @@ export const StepCodeLookupTool = ({ showJurisdictionOnPage = false }: IStepCode
             {jurisdiction.name}
           </Heading>
           {jurisdiction.showAboutPage ? (
-            <RouterLink to={`/jurisdictions/${jurisdiction.slug}`}>
+            <RouterLink to={`/jurisdictions/${jurisdiction.slug}/about`}>
               <HStack spacing={4}>
                 <Info size={24} color="var(--chakra-colors-semantic-info)" />
                 <Text as="span" textDecoration="underline" fontSize="lg">

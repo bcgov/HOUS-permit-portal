@@ -39,13 +39,13 @@ export const SessionStoreModel = types
     },
   }))
   .actions((self) => ({
-    handleLogin(response, opts = { redirectToRoot: false }) {
+    handleLogin: flow(function* (response, opts = { redirectToRoot: false }) {
       if (response.ok) {
         const user = response.data.data
         self.loggedIn = true
         self.rootStore.userStore.setCurrentUser(user)
-        // activate persisted data
-        self.rootStore.loadLocalPersistedData()
+        // Resolve the user's saved jurisdiction and sandbox before mounting routes.
+        yield self.rootStore.loadLocalPersistedData()
         // connect websocket
         self.rootStore.subscribeToUserChannel()
 
@@ -58,13 +58,13 @@ export const SessionStoreModel = types
       // out explicitly (ie their token expired)
       self.resetAuth()
       return false
-    },
+    }),
   }))
   .actions((self) => ({
     validateToken: flow(function* () {
       self.isValidating = true
       const response: any = yield self.environment.api.validateToken() // now try to validate this with the server
-      self.handleLogin(response)
+      yield self.handleLogin(response)
       self.isValidating = false
     }),
     logout: flow(function* () {

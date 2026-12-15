@@ -1,24 +1,22 @@
 import { Button, Container, Flex, Heading, Text, VStack } from "@chakra-ui/react"
 import { CaretLeft } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
-import React, { useState } from "react"
+import React from "react"
 import { Trans, useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { useJurisdiction } from "../../../../../../hooks/resources/use-jurisdiction"
+import { ErrorScreen } from "../../../../../shared/base/error-screen"
+import { LoadingScreen } from "../../../../../shared/base/loading-screen"
 import { SwitchButton } from "../../../../../shared/buttons/switch-button"
 import { RouterLink } from "../../../../../shared/navigation/router-link"
 
 export const myJurisdictionAboutPageScreen = observer(() => {
   const i18nPrefix = "home.configurationManagement.featureAccess"
-  const { currentJurisdiction } = useJurisdiction()
+  const { currentJurisdiction, error } = useJurisdiction()
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const [isEnabled, setIsEnabled] = useState(currentJurisdiction?.showAboutPage ?? false)
-
-  const handleToggle = (checked) => {
-    setIsEnabled(checked)
-    currentJurisdiction.update({ showAboutPage: checked })
-  }
+  if (error) return <ErrorScreen error={error} />
+  if (!currentJurisdiction) return <LoadingScreen />
 
   return (
     <Container maxW="container.lg" p={8} as={"main"}>
@@ -35,7 +33,7 @@ export const myJurisdictionAboutPageScreen = observer(() => {
             <Trans
               i18nKey={`${i18nPrefix}.myJurisdictionAboutPageDescription`}
               components={{
-                1: <RouterLink to={"/jurisdictions/" + currentJurisdiction?.slug} fontSize="lg"></RouterLink>,
+                1: <RouterLink to="/configuration/about" fontSize="lg" />,
               }}
             ></Trans>
           </Text>
@@ -47,7 +45,12 @@ export const myJurisdictionAboutPageScreen = observer(() => {
             {t(`${i18nPrefix}.editJurisdictionAboutPage`)}
           </Heading>
         </Flex>
-        <SwitchButton isChecked={isEnabled} onChange={(e) => handleToggle(e.target.checked)} size={"lg"} />
+        <SwitchButton
+          aria-label={t(`${i18nPrefix}.editJurisdictionAboutPage`)}
+          isChecked={currentJurisdiction.showAboutPage}
+          onChange={(e) => currentJurisdiction.update({ showAboutPage: e.target.checked })}
+          size="lg"
+        />
       </Flex>
     </Container>
   )

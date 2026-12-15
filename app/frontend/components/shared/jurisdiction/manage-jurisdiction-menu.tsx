@@ -25,7 +25,7 @@ export const ManageJurisdictionMenu = observer(function ManageJurisdictionMenu<T
           {t("ui.manage")}
         </MenuButton>
         <MenuList boxShadow="elevations.elevation04">
-          <ManageMenuItem icon={<Info size={16} />} to={`${jurisdiction.slug}`}>
+          <ManageMenuItem icon={<Info size={16} />} to={`${jurisdiction.slug}/about/edit`}>
             {t("jurisdiction.index.about")}
           </ManageMenuItem>
           <ManageMenuItem icon={<Pencil size={16} />} to={`${jurisdiction.slug}/update`}>

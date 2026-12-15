@@ -13,12 +13,14 @@ import { CaretDown, MagnifyingGlass } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React from "react"
 import { useTranslation } from "react-i18next"
+import { generatePath, useLocation, useNavigate } from "react-router-dom"
 import { ControlProps, components } from "react-select"
 import { IJurisdiction } from "../../../models/jurisdiction"
 import { useMst } from "../../../setup/root"
 import { IOption } from "../../../types/types"
 import { ConditionalTooltip } from "../../shared/conditional-tooltip"
 import { JurisdictionSelect } from "../../shared/select/selectors/jurisdiction-select"
+import { configurationTarget } from "./jurisdiction-paths"
 
 export const RegionalRMJurisdictionSelect = observer(function RegionalRMJurisdictionSelect() {
   const { userStore, uiStore, sandboxStore } = useMst()
@@ -26,6 +28,8 @@ export const RegionalRMJurisdictionSelect = observer(function RegionalRMJurisdic
   const { isSandboxActive } = sandboxStore
   const { onOpen, onClose, isOpen } = useDisclosure()
   const { t } = useTranslation()
+  const { pathname, search, hash } = useLocation()
+  const navigate = useNavigate()
 
   return (
     <Popover isOpen={isOpen} onOpen={onOpen} onClose={onClose} placement="bottom-end">
@@ -53,8 +57,22 @@ export const RegionalRMJurisdictionSelect = observer(function RegionalRMJurisdic
         <PopoverContent shadow="none">
           <JurisdictionSelect
             onChange={(val) => {
-              uiStore.setCurrentlySelectedJurisdictionId(val.id)
               onClose()
+              const next = currentUser.jurisdictions.find((j) => j.id === val?.id)
+              if (isSandboxActive || !next || next === currentUser.jurisdiction) return
+              if (uiStore.jurisdictionInfoDirty && !window.confirm(t("jurisdiction.discardAboutPageChanges"))) return
+
+              const target = configurationTarget(pathname)
+              const active = currentUser.jurisdiction
+              uiStore.setCurrentlySelectedJurisdictionId(next.id)
+              // Follow an intentional switch, but never rewrite an incoming targeted link.
+              if (target && [active.id, active.slug].includes(target.params.jurisdictionId)) {
+                const path = generatePath(target.pattern.path, {
+                  jurisdictionId: next.slug || next.id,
+                  "*": target.pathnameBase.endsWith("/api-settings") ? "" : target.params["*"],
+                })
+                navigate({ pathname: path, search, hash }, { replace: true })
+              }
             }}
             selectedOption={{
               label: currentUser.jurisdiction.qualifiedName,

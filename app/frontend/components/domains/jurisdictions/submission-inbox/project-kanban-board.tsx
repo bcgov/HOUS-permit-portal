@@ -2,7 +2,7 @@ import { Box, Text } from "@chakra-ui/react"
 import { observer } from "mobx-react-lite"
 import React, { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { IPermitProject } from "../../../../models/permit-project"
 import { useMst } from "../../../../setup/root"
 import { EProjectState } from "../../../../types/enums"
@@ -113,16 +113,14 @@ const ProjectKanbanCard = observer(function ProjectKanbanCard({
   onMove?: (direction: EReorderDirection) => void
 }) {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams()
   const { permitProjectStore } = useMst()
 
   const received = project.inQueueCount
   const total = project.totalPermitsCount
   const isUnread = !project.viewedAt
-  const activeProjectMeetingPath =
-    jurisdictionId && project.activeProjectMeetingId
-      ? `/jurisdictions/${jurisdictionId}/meetings/${project.activeProjectMeetingId}`
-      : undefined
+  const activeProjectMeetingPath = project.activeProjectMeetingId
+    ? `/meetings/${project.activeProjectMeetingId}`
+    : undefined
 
   const primaryAssignee = project.reviewDelegatee?.user ?? null
 

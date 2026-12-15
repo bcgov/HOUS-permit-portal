@@ -19,12 +19,13 @@ export const RequirementTemplateInboxFilter = observer(function RequirementTempl
   onClear,
 }: IProps) {
   const { t } = useTranslation()
-  const { jurisdictionId, permitProjectId } = useParams<{
+  const { jurisdictionId: routeJurisdictionId, permitProjectId } = useParams<{
     jurisdictionId?: string
     permitProjectId?: string
   }>()
-  const { requirementTemplateStore, sandboxStore } = useMst()
+  const { requirementTemplateStore, sandboxStore, userStore } = useMst()
   const { currentSandboxId } = sandboxStore
+  const jurisdictionId = routeJurisdictionId || userStore.currentUser?.jurisdiction?.id
 
   useEffect(() => {
     if (!jurisdictionId) return
