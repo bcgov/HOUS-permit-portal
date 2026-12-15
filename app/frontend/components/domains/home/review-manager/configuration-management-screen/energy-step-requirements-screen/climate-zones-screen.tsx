@@ -25,9 +25,11 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { useJurisdiction } from "../../../../../../hooks/resources/use-jurisdiction"
 import { IJurisdiction } from "../../../../../../models/jurisdiction"
+import { useMst } from "../../../../../../setup/root"
 import { climateZoneFromHdd, climateZoneShortLabel } from "../../../../../../utils/climate-zone"
 import { ErrorScreen } from "../../../../../shared/base/error-screen"
 import { LoadingScreen } from "../../../../../shared/base/loading-screen"
+import { SubNavBar } from "../../../../navigation/sub-nav-bar"
 import { i18nPrefix } from "./i18n-prefix"
 
 type TCzPrefix = `${typeof i18nPrefix}.climateZones`
@@ -268,26 +270,53 @@ function ClimateZonesForm({ jurisdiction }: IClimateZonesFormProps) {
 export const ClimateZonesScreen = observer(function ClimateZonesScreen() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { userStore } = useMst()
   const { currentJurisdiction, error } = useJurisdiction()
 
   if (error) return <ErrorScreen error={error} />
   if (!currentJurisdiction) return <LoadingScreen />
 
+  const slug = currentJurisdiction.slug
+  const pageCrumbs = [
+    {
+      href: `/jurisdictions/${slug}/configuration-management`,
+      title: t("site.breadcrumb.configurationManagement"),
+    },
+    {
+      href: `/jurisdictions/${slug}/configuration-management/energy-step`,
+      title: t("site.breadcrumb.energyStep"),
+    },
+    {
+      href: `/jurisdictions/${slug}/configuration-management/energy-step/climate-zones`,
+      title: t("site.breadcrumb.climateZones"),
+    },
+  ]
+  const breadCrumbs = userStore.currentUser?.isSuperAdmin
+    ? [
+        { href: "/jurisdictions", title: t("site.breadcrumb.jurisdictions") },
+        { href: `/jurisdictions/${slug}`, title: currentJurisdiction.name },
+        ...pageCrumbs,
+      ]
+    : pageCrumbs
+
   return (
-    <Container maxW="container.lg" py={8} px={{ base: 8, xl: 0 }} flexGrow={1}>
-      <VStack spacing={6} align="start" w="full">
-        <Button variant="link" onClick={() => navigate(-1)} leftIcon={<CaretLeft size={20} />} textDecoration="none">
-          {t("ui.back")}
-        </Button>
+    <>
+      <SubNavBar staticBreadCrumbs={breadCrumbs} />
+      <Container maxW="container.lg" py={8} px={{ base: 8, xl: 0 }} flexGrow={1}>
+        <VStack spacing={6} align="start" w="full">
+          <Button variant="link" onClick={() => navigate(-1)} leftIcon={<CaretLeft size={20} />} textDecoration="none">
+            {t("ui.back")}
+          </Button>
 
-        <Heading mb={0} fontSize="3xl">
-          {t(`${i18nPrefix}.climateZonesTitle`)}
-        </Heading>
+          <Heading mb={0} fontSize="3xl">
+            {t(`${i18nPrefix}.climateZonesTitle`)}
+          </Heading>
 
-        <Text>{t(`${czPrefix}.description`)}</Text>
+          <Text>{t(`${czPrefix}.description`)}</Text>
 
-        <ClimateZonesForm jurisdiction={currentJurisdiction} />
-      </VStack>
-    </Container>
+          <ClimateZonesForm jurisdiction={currentJurisdiction} />
+        </VStack>
+      </Container>
+    </>
   )
 })

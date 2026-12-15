@@ -21,6 +21,7 @@ import { SearchGridItem } from "../../../shared/grid/search-grid-item"
 import { RouterLinkButton } from "../../../shared/navigation/router-link-button"
 import { ManageUserMenu } from "../../../shared/user/manage-user-menu"
 import { RoleTag } from "../../../shared/user/role-tag"
+import { SubNavBar } from "../../navigation/sub-nav-bar"
 import { GridHeaders } from "./grid-header"
 
 export const JurisdictionUserIndexScreen = observer(function JurisdictionUserIndex() {
@@ -45,74 +46,96 @@ export const JurisdictionUserIndexScreen = observer(function JurisdictionUserInd
   if (error) return <ErrorScreen error={error} />
   if (!currentJurisdiction) return <LoadingScreen />
 
+  const slug = currentJurisdiction.slug
+  const usersCrumb = {
+    href: `/jurisdictions/${slug}/users`,
+    title: t("site.breadcrumb.users"),
+  }
+  const breadCrumbs = userStore.currentUser?.isSuperAdmin
+    ? [
+        { href: "/jurisdictions", title: t("site.breadcrumb.jurisdictions") },
+        { href: `/jurisdictions/${slug}`, title: currentJurisdiction.name },
+        usersCrumb,
+      ]
+    : [
+        {
+          href: `/jurisdictions/${slug}/configuration-management`,
+          title: t("site.breadcrumb.configurationManagement"),
+        },
+        usersCrumb,
+      ]
+
   return (
-    <Container maxW="container.lg" p={8} as={"main"}>
-      <Button variant="link" onClick={() => navigate(-1)} leftIcon={<CaretLeft size={20} />} textDecoration="none">
-        {t("ui.back")}
-      </Button>
-      <VStack alignItems={"flex-start"} spacing={5} w={"full"} h={"full"}>
-        <Flex justifyContent={"space-between"} w={"full"} alignItems={"flex-end"}>
-          <Box>
-            <Heading as="h1">{currentJurisdiction?.qualifiedName}</Heading>
-          </Box>
-          <RouterLinkButton alignSelf="flex-end" to={"invite"}>
-            {t("user.index.inviteButton")}
-          </RouterLinkButton>
-        </Flex>
+    <>
+      <SubNavBar staticBreadCrumbs={breadCrumbs} />
+      <Container maxW="container.lg" p={8} as={"main"}>
+        <Button variant="link" onClick={() => navigate(-1)} leftIcon={<CaretLeft size={20} />} textDecoration="none">
+          {t("ui.back")}
+        </Button>
+        <VStack alignItems={"flex-start"} spacing={5} w={"full"} h={"full"}>
+          <Flex justifyContent={"space-between"} w={"full"} alignItems={"flex-end"}>
+            <Box>
+              <Heading as="h1">{currentJurisdiction?.qualifiedName}</Heading>
+            </Box>
+            <RouterLinkButton alignSelf="flex-end" to={"invite"}>
+              {t("user.index.inviteButton")}
+            </RouterLinkButton>
+          </Flex>
 
-        <SearchGrid
-          templateColumns="160px 2fr 2fr repeat(3, 1fr)"
-          searchModel={userStore}
-          searchLabel={t("user.index.searchLabel")}
-        >
-          <GridHeaders />
-          {isSearching ? (
-            <Flex py="50" gridColumn={"span 6"}>
-              <SharedSpinner />
-            </Flex>
-          ) : (
-            userStore.tableUsers.map((u: IUser) => {
-              return (
-                <Box key={u.id} className={"jurisdiction-user-index-grid-row"} role={"row"} display={"contents"}>
-                  <SearchGridItem fontWeight={700}>{<RoleTag role={u.role} />}</SearchGridItem>
-                  <SearchGridItem fontSize="sm">{u.email}</SearchGridItem>
-                  <SearchGridItem fontSize="sm" maxWidth="300px" sx={{ wordBreak: "break-word" }}>
-                    {u.name}
-                  </SearchGridItem>
-                  <SearchGridItem fontSize="sm">
-                    {format(u.jurisdictionMembershipCreatedAt ?? u.createdAt, datefnsTableDateFormat)}
-                  </SearchGridItem>
-                  <SearchGridItem fontSize="sm">
-                    {u.lastSignInAt ? format(u.lastSignInAt, datefnsTableDateFormat) : t("ui.never")}
-                  </SearchGridItem>
-                  <SearchGridItem>
-                    <Flex justify="space-between" w="full">
-                      <ManageUserMenu user={u} searchModel={userStore} />
-                    </Flex>
-                  </SearchGridItem>
-                </Box>
-              )
-            })
-          )}
-        </SearchGrid>
-        <Flex w={"full"} justifyContent={"space-between"}>
-          <PerPageSelect
-            handleCountPerPageChange={handleCountPerPageChange}
-            countPerPage={countPerPage}
-            totalCount={totalCount}
-          />
-          <Paginator
-            current={currentPage}
-            total={totalCount}
-            totalPages={totalPages}
-            pageSize={countPerPage}
-            handlePageChange={handlePageChange}
-            showLessItems={true}
-          />
-        </Flex>
+          <SearchGrid
+            templateColumns="160px 2fr 2fr repeat(3, 1fr)"
+            searchModel={userStore}
+            searchLabel={t("user.index.searchLabel")}
+          >
+            <GridHeaders />
+            {isSearching ? (
+              <Flex py="50" gridColumn={"span 6"}>
+                <SharedSpinner />
+              </Flex>
+            ) : (
+              userStore.tableUsers.map((u: IUser) => {
+                return (
+                  <Box key={u.id} className={"jurisdiction-user-index-grid-row"} role={"row"} display={"contents"}>
+                    <SearchGridItem fontWeight={700}>{<RoleTag role={u.role} />}</SearchGridItem>
+                    <SearchGridItem fontSize="sm">{u.email}</SearchGridItem>
+                    <SearchGridItem fontSize="sm" maxWidth="300px" sx={{ wordBreak: "break-word" }}>
+                      {u.name}
+                    </SearchGridItem>
+                    <SearchGridItem fontSize="sm">
+                      {format(u.jurisdictionMembershipCreatedAt ?? u.createdAt, datefnsTableDateFormat)}
+                    </SearchGridItem>
+                    <SearchGridItem fontSize="sm">
+                      {u.lastSignInAt ? format(u.lastSignInAt, datefnsTableDateFormat) : t("ui.never")}
+                    </SearchGridItem>
+                    <SearchGridItem>
+                      <Flex justify="space-between" w="full">
+                        <ManageUserMenu user={u} searchModel={userStore} />
+                      </Flex>
+                    </SearchGridItem>
+                  </Box>
+                )
+              })
+            )}
+          </SearchGrid>
+          <Flex w={"full"} justifyContent={"space-between"}>
+            <PerPageSelect
+              handleCountPerPageChange={handleCountPerPageChange}
+              countPerPage={countPerPage}
+              totalCount={totalCount}
+            />
+            <Paginator
+              current={currentPage}
+              total={totalCount}
+              totalPages={totalPages}
+              pageSize={countPerPage}
+              handlePageChange={handlePageChange}
+              showLessItems={true}
+            />
+          </Flex>
 
-        <ToggleArchivedButton searchModel={userStore} mt={3} />
-      </VStack>
-    </Container>
+          <ToggleArchivedButton searchModel={userStore} mt={3} />
+        </VStack>
+      </Container>
+    </>
   )
 })

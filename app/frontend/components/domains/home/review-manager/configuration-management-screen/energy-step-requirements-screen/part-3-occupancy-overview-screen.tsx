@@ -12,10 +12,12 @@ import {
 } from "../../../../../../constants/part3-occupancy-requirements"
 import { useJurisdiction } from "../../../../../../hooks/resources/use-jurisdiction"
 import { IJurisdiction } from "../../../../../../models/jurisdiction"
+import { useMst } from "../../../../../../setup/root"
 import { IPart3OccupancyRequiredStep } from "../../../../../../types/types"
 import { ErrorScreen } from "../../../../../shared/base/error-screen"
 import { LoadingScreen } from "../../../../../shared/base/loading-screen"
 import { RouterLink } from "../../../../../shared/navigation/router-link"
+import { SubNavBar } from "../../../../navigation/sub-nav-bar"
 import { i18nPrefix } from "./i18n-prefix"
 
 type TOverviewPrefix = `${typeof i18nPrefix}.part3Overview`
@@ -149,32 +151,59 @@ function OccupancyGroupSection({ group, jurisdiction }: { group: IPart3Occupancy
 export const Part3OccupancyOverviewScreen = observer(function Part3OccupancyOverviewScreen() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { userStore } = useMst()
   const { currentJurisdiction, error } = useJurisdiction()
 
   if (error) return <ErrorScreen error={error} />
   if (!currentJurisdiction) return <LoadingScreen />
 
+  const slug = currentJurisdiction.slug
+  const pageCrumbs = [
+    {
+      href: `/jurisdictions/${slug}/configuration-management`,
+      title: t("site.breadcrumb.configurationManagement"),
+    },
+    {
+      href: `/jurisdictions/${slug}/configuration-management/energy-step`,
+      title: t("site.breadcrumb.energyStep"),
+    },
+    {
+      href: `/jurisdictions/${slug}/configuration-management/energy-step/part-3`,
+      title: t("site.breadcrumb.part3"),
+    },
+  ]
+  const breadCrumbs = userStore.currentUser?.isSuperAdmin
+    ? [
+        { href: "/jurisdictions", title: t("site.breadcrumb.jurisdictions") },
+        { href: `/jurisdictions/${slug}`, title: currentJurisdiction.name },
+        ...pageCrumbs,
+      ]
+    : pageCrumbs
+
   return (
-    <Container maxW="container.lg" py={8} px={{ base: 8, xl: 0 }} flexGrow={1}>
-      <VStack spacing={4} align="start" w="full">
-        <Button variant="link" onClick={() => navigate(-1)} leftIcon={<CaretLeft size={20} />} textDecoration="none">
-          {t("ui.back")}
-        </Button>
+    <>
+      <SubNavBar staticBreadCrumbs={breadCrumbs} />
+      <Container maxW="container.lg" py={8} px={{ base: 8, xl: 0 }} flexGrow={1}>
+        <VStack spacing={4} align="start" w="full">
+          <Button variant="link" onClick={() => navigate(-1)} leftIcon={<CaretLeft size={20} />} textDecoration="none">
+            {t("ui.back")}
+          </Button>
 
-        <Heading mb={0} fontSize="3xl">
-          {t(`${i18nPrefix}.part3Title`)}
-        </Heading>
+          <Heading mb={0} fontSize="3xl">
+            {t(`${i18nPrefix}.part3Title`)}
+          </Heading>
 
-        <Text color="text.secondary">{t(`${i18nPrefix}.part3Description`)}</Text>
+          <Text color="text.secondary">{t(`${i18nPrefix}.part3Description`)}</Text>
 
-        {PART3_OCCUPANCY_GROUPS.map((group) => (
-          <OccupancyGroupSection
-            key={`${group.group}-${group.division}`}
-            group={group}
-            jurisdiction={currentJurisdiction}
-          />
-        ))}
-      </VStack>
-    </Container>
+          {PART3_OCCUPANCY_GROUPS.map((group) => (
+            <OccupancyGroupSection
+              key={`${group.group}-${group.division}`}
+              group={group}
+              jurisdiction={currentJurisdiction}
+            />
+          ))}
+        </VStack>
+      </Container>
+    </>
   )
 })

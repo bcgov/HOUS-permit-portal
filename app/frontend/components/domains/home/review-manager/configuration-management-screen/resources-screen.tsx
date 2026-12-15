@@ -31,6 +31,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useJurisdiction } from "../../../../../hooks/resources/use-jurisdiction"
 import useUppyS3 from "../../../../../hooks/use-uppy-s3"
+import { useMst } from "../../../../../setup/root"
 import {
   EFileScanStatus,
   EFileUploadAttachmentType,
@@ -52,6 +53,7 @@ import {
   UrlFormControl,
 } from "../../../../shared/form/input-form-control"
 import { UppyDashboard } from "../../../../shared/uppy-dashboard"
+import { SubNavBar } from "../../../navigation/sub-nav-bar"
 
 interface IResourceModalForm {
   category: string
@@ -76,6 +78,7 @@ interface IResourceModalForm {
 
 export const ResourcesScreen = observer(function ResourcesScreen() {
   const { t } = useTranslation()
+  const { userStore } = useMst()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { currentJurisdiction, error } = useJurisdiction()
@@ -254,133 +257,169 @@ export const ResourcesScreen = observer(function ResourcesScreen() {
   if (error) return <ErrorScreen error={error} />
   if (!currentJurisdiction) return <LoadingScreen />
 
+  const slug = currentJurisdiction.slug
+  const pageCrumbs = [
+    {
+      href: `/jurisdictions/${slug}/configuration-management`,
+      title: t("site.breadcrumb.configurationManagement"),
+    },
+    {
+      href: `/jurisdictions/${slug}/configuration-management/resources`,
+      title: t("site.breadcrumb.resources"),
+    },
+  ]
+  const breadCrumbs = userStore.currentUser?.isSuperAdmin
+    ? [
+        { href: "/jurisdictions", title: t("site.breadcrumb.jurisdictions") },
+        { href: `/jurisdictions/${slug}`, title: currentJurisdiction.name },
+        ...pageCrumbs,
+      ]
+    : pageCrumbs
+
   return (
-    <Flex as="main" direction="column" w="full" bg="greys.white" pb="24">
-      <BlueTitleBar title={currentJurisdiction.qualifiedName} />
-      <Container maxW="container.lg" py={{ base: 6, md: 16 }} px={8}>
-        <VStack spacing={4} align="start" w="full">
-          <Button variant="link" onClick={() => navigate(-1)} leftIcon={<CaretLeft size={20} />} textDecoration="none">
-            {t("ui.back")}
-          </Button>
-          <Flex justify="space-between" w="full">
-            <Text as="h1" fontSize="3xl" fontWeight="bold" mb={0}>
-              {t("home.configurationManagement.resources.title")}
-            </Text>
-            <Button variant="primary" leftIcon={<Plus size={20} />} onClick={() => handleOpenModal()}>
-              {t("home.configurationManagement.resources.addResource")}
+    <>
+      <SubNavBar staticBreadCrumbs={breadCrumbs} />
+      <Flex as="main" direction="column" w="full" bg="greys.white" pb="24">
+        <BlueTitleBar title={currentJurisdiction.qualifiedName} />
+        <Container maxW="container.lg" py={{ base: 6, md: 16 }} px={8}>
+          <VStack spacing={4} align="start" w="full">
+            <Button
+              variant="link"
+              onClick={() => navigate(-1)}
+              leftIcon={<CaretLeft size={20} />}
+              textDecoration="none"
+            >
+              {t("ui.back")}
             </Button>
-          </Flex>
-          <Text color="text.secondary" fontSize="lg" mt={2}>
-            {t("home.configurationManagement.resources.description")}
-          </Text>
-          <VStack spacing={6} align="stretch" w="full">
-            {Object.values(EResourceCategory).map((category) => {
-              const categoryResources = getResourcesByCategory(category)
-              if (categoryResources.length === 0) return null
+            <Flex justify="space-between" w="full">
+              <Text as="h1" fontSize="3xl" fontWeight="bold" mb={0}>
+                {t("home.configurationManagement.resources.title")}
+              </Text>
+              <Button variant="primary" leftIcon={<Plus size={20} />} onClick={() => handleOpenModal()}>
+                {t("home.configurationManagement.resources.addResource")}
+              </Button>
+            </Flex>
+            <Text color="text.secondary" fontSize="lg" mt={2}>
+              {t("home.configurationManagement.resources.description")}
+            </Text>
+            <VStack spacing={6} align="stretch" w="full">
+              {Object.values(EResourceCategory).map((category) => {
+                const categoryResources = getResourcesByCategory(category)
+                if (categoryResources.length === 0) return null
 
-              return (
-                <Box key={category} as="section" w="full">
-                  <Heading as="h3" fontSize="lg" fontWeight={700} mb={3}>
-                    {t(`jurisdiction.resources.categories.${category as EResourceCategory}`)}
-                  </Heading>
-                  <VStack spacing={4} w="full" alignItems="stretch">
-                    {categoryResources.map((resource) => (
-                      <ResourceInputCard
-                        key={resource.id}
-                        resource={resource}
-                        onEdit={handleOpenModal}
-                        onDelete={handleRemoveResource}
-                      />
-                    ))}
-                  </VStack>
-                </Box>
-              )
-            })}
-          </VStack>
-        </VStack>
-      </Container>
-
-      <Modal onClose={handleCloseModal} isOpen={isOpen} size="2xl">
-        <ModalOverlay />
-        <FormProvider {...modalFormMethods}>
-          <ModalContent as="form" onSubmit={modalHandleSubmit(onModalSubmit)}>
-            <ModalHeader>
-              <ModalCloseButton />
-              {editingResource
-                ? t("home.configurationManagement.resources.editResource")
-                : t("home.configurationManagement.resources.addResource")}
-            </ModalHeader>
-            <ModalBody>
-              <VStack spacing={4} align="stretch">
-                <SelectFormControl
-                  label={t("home.configurationManagement.resources.category")}
-                  fieldName="category"
-                  required
-                  options={Object.values(EResourceCategory).map((cat) => ({
-                    label: t(`jurisdiction.resources.categories.${cat}`),
-                    value: cat,
-                  }))}
-                />
-
-                <TextFormControl
-                  label={t("home.configurationManagement.resources.titleLabel")}
-                  fieldName="title"
-                  required
-                />
-
-                <TextAreaFormControl
-                  label={t("home.configurationManagement.resources.descriptionLabel")}
-                  fieldName="description"
-                />
-
-                <FormControl>
-                  <FormLabel>{t("home.configurationManagement.resources.resourceType")}</FormLabel>
-                  <RadioGroup
-                    value={resourceType}
-                    onChange={(value) => {
-                      modalSetValue("resourceType", value)
-                      if (value === EResourceType.file) {
-                        modalSetValue("linkUrl", "")
-                      } else {
-                        modalSetValue("resourceDocumentAttributes", undefined)
-                      }
-                    }}
-                  >
-                    <Stack direction="row" spacing={4}>
-                      <Radio value={EResourceType.file}>{t("home.configurationManagement.resources.types.file")}</Radio>
-                      <Radio value={EResourceType.link}>{t("home.configurationManagement.resources.types.link")}</Radio>
-                    </Stack>
-                  </RadioGroup>
-                </FormControl>
-
-                {resourceType === EResourceType.file ? (
-                  <Box ref={modalContainerRef}>
-                    <FormLabel>{t("home.configurationManagement.resources.file")}</FormLabel>
-                    <Box position="relative" mt={2}>
-                      <UppyDashboard uppy={modalUppy} height={300} width="100%" />
-                    </Box>
+                return (
+                  <Box key={category} as="section" w="full">
+                    <Heading as="h3" fontSize="lg" fontWeight={700} mb={3}>
+                      {t(`jurisdiction.resources.categories.${category as EResourceCategory}`)}
+                    </Heading>
+                    <VStack spacing={4} w="full" alignItems="stretch">
+                      {categoryResources.map((resource) => (
+                        <ResourceInputCard
+                          key={resource.id}
+                          resource={resource}
+                          onEdit={handleOpenModal}
+                          onDelete={handleRemoveResource}
+                        />
+                      ))}
+                    </VStack>
                   </Box>
-                ) : (
-                  <UrlFormControl
-                    label={t("home.configurationManagement.resources.linkUrl")}
-                    fieldName="linkUrl"
+                )
+              })}
+            </VStack>
+          </VStack>
+        </Container>
+
+        <Modal onClose={handleCloseModal} isOpen={isOpen} size="2xl">
+          <ModalOverlay />
+          <FormProvider {...modalFormMethods}>
+            <ModalContent as="form" onSubmit={modalHandleSubmit(onModalSubmit)}>
+              <ModalHeader>
+                <ModalCloseButton />
+                {editingResource
+                  ? t("home.configurationManagement.resources.editResource")
+                  : t("home.configurationManagement.resources.addResource")}
+              </ModalHeader>
+              <ModalBody>
+                <VStack spacing={4} align="stretch">
+                  <SelectFormControl
+                    label={t("home.configurationManagement.resources.category")}
+                    fieldName="category"
+                    required
+                    options={Object.values(EResourceCategory).map((cat) => ({
+                      label: t(`jurisdiction.resources.categories.${cat}`),
+                      value: cat,
+                    }))}
+                  />
+
+                  <TextFormControl
+                    label={t("home.configurationManagement.resources.titleLabel")}
+                    fieldName="title"
                     required
                   />
-                )}
-              </VStack>
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="ghost" mr={3} onClick={handleCloseModal} isDisabled={isSubmitting}>
-                {t("ui.cancel")}
-              </Button>
-              <Button type="submit" variant="primary" isLoading={isSubmitting} isDisabled={isSubmitting || isUploading}>
-                {t("ui.save")}
-              </Button>
-            </ModalFooter>
-          </ModalContent>
-        </FormProvider>
-      </Modal>
-    </Flex>
+
+                  <TextAreaFormControl
+                    label={t("home.configurationManagement.resources.descriptionLabel")}
+                    fieldName="description"
+                  />
+
+                  <FormControl>
+                    <FormLabel>{t("home.configurationManagement.resources.resourceType")}</FormLabel>
+                    <RadioGroup
+                      value={resourceType}
+                      onChange={(value) => {
+                        modalSetValue("resourceType", value)
+                        if (value === EResourceType.file) {
+                          modalSetValue("linkUrl", "")
+                        } else {
+                          modalSetValue("resourceDocumentAttributes", undefined)
+                        }
+                      }}
+                    >
+                      <Stack direction="row" spacing={4}>
+                        <Radio value={EResourceType.file}>
+                          {t("home.configurationManagement.resources.types.file")}
+                        </Radio>
+                        <Radio value={EResourceType.link}>
+                          {t("home.configurationManagement.resources.types.link")}
+                        </Radio>
+                      </Stack>
+                    </RadioGroup>
+                  </FormControl>
+
+                  {resourceType === EResourceType.file ? (
+                    <Box ref={modalContainerRef}>
+                      <FormLabel>{t("home.configurationManagement.resources.file")}</FormLabel>
+                      <Box position="relative" mt={2}>
+                        <UppyDashboard uppy={modalUppy} height={300} width="100%" />
+                      </Box>
+                    </Box>
+                  ) : (
+                    <UrlFormControl
+                      label={t("home.configurationManagement.resources.linkUrl")}
+                      fieldName="linkUrl"
+                      required
+                    />
+                  )}
+                </VStack>
+              </ModalBody>
+              <ModalFooter>
+                <Button variant="ghost" mr={3} onClick={handleCloseModal} isDisabled={isSubmitting}>
+                  {t("ui.cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  isLoading={isSubmitting}
+                  isDisabled={isSubmitting || isUploading}
+                >
+                  {t("ui.save")}
+                </Button>
+              </ModalFooter>
+            </ModalContent>
+          </FormProvider>
+        </Modal>
+      </Flex>
+    </>
   )
 })
 

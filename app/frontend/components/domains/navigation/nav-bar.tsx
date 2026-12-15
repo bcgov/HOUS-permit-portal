@@ -126,6 +126,10 @@ function isMeetingPath(path: string): boolean {
   return regex.test(path)
 }
 
+function isJurisdictionConfigurationPath(path: string): boolean {
+  return /^\/jurisdictions\/[^/]+\/(configuration-management|users|api-settings)(\/|$)/.test(path)
+}
+
 function shouldHideSubNavbarForPath(path: string): boolean {
   const matchers: Array<(path: string) => boolean> = [
     (path) => path === "/",
@@ -149,6 +153,7 @@ function shouldHideSubNavbarForPath(path: string): boolean {
     isPermitApplicationInfoPath,
     isSubmissionInboxPath,
     isMeetingPath,
+    isJurisdictionConfigurationPath,
   ]
 
   return matchers.some((matcher) => matcher(path))
