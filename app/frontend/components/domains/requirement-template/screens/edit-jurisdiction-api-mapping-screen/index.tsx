@@ -68,7 +68,7 @@ export const EditJurisdictionApiMappingScreen = observer(function EditJurisdicti
   }
 
   if (currentUser.jurisdiction && !currentUser.jurisdiction?.externalApiEnabled) {
-    return <RedirectScreen path={`/jurisdictions/${currentUser.jurisdiction.slug}/api-settings`} />
+    return <RedirectScreen path="/configuration/api-settings" />
   }
 
   return (

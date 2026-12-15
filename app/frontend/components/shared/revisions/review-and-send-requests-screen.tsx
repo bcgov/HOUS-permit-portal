@@ -74,7 +74,7 @@ export const ReviewAndSendRequestsScreen = observer(
       if (addApplications === "yes" && permitApplication.projectId) {
         navigate(`/projects/${permitApplication.projectId}/add-permits`)
       } else {
-        navigate(`/jurisdictions/${permitApplication.jurisdiction.slug}/submission-inbox`)
+        navigate("/submission-inbox")
       }
     }
 

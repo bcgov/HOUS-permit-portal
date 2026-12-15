@@ -31,7 +31,7 @@ const linkGenerators: Partial<Record<ENotificationActionType, LinkGenerator>> = 
     if (currentUser?.isReviewStaff && currentUser.jurisdiction?.slug) {
       linkData.push({
         text: t("permitApplication.configureStepCodePageLink"),
-        href: `/jurisdictions/${currentUser.jurisdiction.slug}/configuration-management/energy-step`,
+        href: "/configuration/energy-step",
       })
     }
     if (currentUser?.isManager) {

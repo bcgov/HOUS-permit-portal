@@ -9,6 +9,7 @@ import { build } from "vite"
 // Exercise the real composed models, including their circular references.
 const models = {
   RootStoreModel: "../stores/root-store.ts",
+  JurisdictionStoreModel: "../stores/jurisdiction-store.ts",
   SiteConfigurationStoreModel: "../stores/site-configuration-store.ts",
   Part3StepCodeModel: "part-3-step-code.ts",
   Part9StepCodeModel: "part-9-step-code.ts",
@@ -43,9 +44,37 @@ const buildDir = mkdtempSync(join(tmpdir(), "bph-model-contracts-"))
 after(() => rmSync(buildDir, { recursive: true, force: true }))
 const modulePath = join(buildDir, "models.mjs")
 writeFileSync(modulePath, chunk.code)
-const { Part3StepCodeModel, Part9StepCodeModel, SiteConfigurationStoreModel, TemplateVersionModel } = await import(
-  pathToFileURL(modulePath).href
-)
+const {
+  JurisdictionStoreModel,
+  Part3StepCodeModel,
+  Part9StepCodeModel,
+  SiteConfigurationStoreModel,
+  TemplateVersionModel,
+} = await import(pathToFileURL(modulePath).href)
+
+test("a late jurisdiction refresh cannot overwrite a newer selection's details", async () => {
+  const a = { id: "a", qualifiedName: "A", sandboxes: [] }
+  const b = { id: "b", qualifiedName: "B", sandboxes: [] }
+  const pending = Promise.withResolvers()
+  const api = {
+    fetchJurisdiction: (id) =>
+      id === a.id ? pending.promise : Promise.resolve({ ok: true, data: { data: { ...b, officeAddress: "New" } } }),
+    updateJurisdiction: async () => ({ ok: false }),
+  }
+  const store = JurisdictionStoreModel.create({ jurisdictionMap: { a, b }, currentJurisdiction: "a" }, { api })
+  const controller = new AbortController()
+  const first = store.fetchJurisdiction("a", { refresh: true, signal: controller.signal })
+  controller.abort()
+  await store.fetchJurisdiction("b", { refresh: true })
+  pending.resolve({ ok: true, data: { data: { ...a, officeAddress: "Stale" } } })
+  await first
+  assert.equal(store.currentJurisdiction.id, "a")
+  assert.equal(store.jurisdictionMap.get("a").officeAddress, null)
+  const selected = store.jurisdictionMap.get("b")
+  assert.equal(selected.officeAddress, "New")
+  assert.equal(await selected.update({ officeAddress: "Unsaved" }), false)
+  assert.equal(selected.officeAddress, "New")
+})
 
 for (const [description, invalidResponse] of [
   ["a failed response with a null body", { ok: false, data: null }],

@@ -23,7 +23,7 @@ export const ConfigurationManagementScreen = observer(function ConfigurationMana
       description: t(`${i18nPrefix}.externalApiKeys.description`),
       linkText: t("ui.edit"),
       icon: <SlidersHorizontal size={24} />,
-      href: `/jurisdictions/${currentJurisdiction.slug}/api-settings`,
+      href: "/configuration/api-settings",
       h: "full",
     },
     {
@@ -31,7 +31,7 @@ export const ConfigurationManagementScreen = observer(function ConfigurationMana
       description: t(`${i18nPrefix}.users.description`),
       linkText: t("ui.edit"),
       icon: <Users size={24} />,
-      href: `/jurisdictions/${currentJurisdiction.slug}/users`,
+      href: "/configuration/users",
       h: "full",
       disableForSandbox: true,
     },

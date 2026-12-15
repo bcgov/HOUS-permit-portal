@@ -1,9 +1,11 @@
-import { Box, Button, Flex, Grid, GridItem, Heading, Input, Link, Text, Textarea } from "@chakra-ui/react"
+import { Button, Flex, Grid, GridItem, Heading, Input, Link, Text, Textarea } from "@chakra-ui/react"
 import { Envelope, Info, MapPin, Pencil, Phone } from "@phosphor-icons/react"
+import { observer } from "mobx-react-lite"
 import React, { useState } from "react"
-import { Control, Controller, ControllerFieldState, useFormContext, useWatch } from "react-hook-form"
+import { Controller, ControllerFieldState, useFormContext } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { EMAIL_REGEX } from "../../../constants"
+import { IJurisdiction } from "../../../models/jurisdiction"
 import { TJurisdictionFieldValues } from "../../../types/types"
 import { mailtoHref, telHref } from "../../../utils/utility-functions"
 import { JURISDICTION_ABOUT_OFFICE_ADDRESS_MAX_CHARS } from "./jurisdiction-about-snippet-cards"
@@ -19,10 +21,6 @@ export function contactInfoBannerHasContent(
   officeEmail?: string | null
 ): boolean {
   return [officeAddress, officeHours, officeTelephone, officeEmail].some((v) => (v ?? "").trim().length > 0)
-}
-
-function fieldHasContent(value: unknown): boolean {
-  return String(value ?? "").trim().length > 0
 }
 
 type TContactInfoFieldKey = "officeAddress" | "officeHours" | "officeTelephone" | "officeEmail"
@@ -137,155 +135,124 @@ function EditField({
   )
 }
 
-interface IJurisdictionContactInfoBannerProps {
-  control: Control<TJurisdictionFieldValues>
-  canManage: boolean
-  qualifiedName: string
+export const JurisdictionContactInfoBanner = observer(({ jurisdiction }: { jurisdiction: IJurisdiction }) => {
+  const columns = useContactInfoColumns().filter(({ key }) => jurisdiction[key]?.trim())
+  if (!columns.length) return null
+
+  return (
+    <ContactInfoGrid
+      qualifiedName={jurisdiction.qualifiedName}
+      columns={columns}
+      renderValue={({ key }) => <DisplayValue fieldKey={key} text={jurisdiction[key]} emptyHint="" />}
+    />
+  )
+})
+
+export function JurisdictionContactInfoEditor({ qualifiedName }: { qualifiedName: string }) {
+  const { t } = useTranslation()
+  const { control, trigger } = useFormContext<TJurisdictionFieldValues>()
+  const [isEditing, setIsEditing] = useState(false)
+  const columns = useContactInfoColumns()
+
+  return (
+    <Flex direction="column" w="full" border="1px dashed" borderColor="border.light" p={1} gap={1}>
+      <Flex justify="flex-end" w="full">
+        <Button
+          variant="primary"
+          size="xs"
+          leftIcon={<Pencil size={12} />}
+          aria-label={isEditing ? t("ui.done") : t("ui.edit")}
+          onClick={async () => {
+            if (isEditing) {
+              const valid = await trigger(columns.map(({ key }) => key))
+              if (valid) setIsEditing(false)
+            } else {
+              setIsEditing(true)
+            }
+          }}
+        >
+          {isEditing ? t("ui.done") : t("ui.edit")}
+        </Button>
+      </Flex>
+      <ContactInfoGrid
+        qualifiedName={qualifiedName}
+        columns={columns}
+        renderValue={({ key, label }) => (
+          <Controller
+            name={key}
+            control={control}
+            rules={getValidationRules(key, t)}
+            render={({ field: { value, onChange }, fieldState }) =>
+              isEditing ? (
+                <EditField fieldKey={key} label={label} text={value} onChange={onChange} fieldState={fieldState} />
+              ) : (
+                <DisplayValue fieldKey={key} text={value} emptyHint={t("jurisdiction.contactInfoBanner.emptyHint")} />
+              )
+            }
+          />
+        )}
+      />
+    </Flex>
+  )
 }
 
-export function JurisdictionContactInfoBanner({
-  control,
-  canManage,
-  qualifiedName,
-}: IJurisdictionContactInfoBannerProps) {
+interface IContactInfoColumn {
+  key: TContactInfoFieldKey
+  label: string
+  Icon: typeof MapPin
+}
+
+function useContactInfoColumns(): IContactInfoColumn[] {
   const { t } = useTranslation()
-  const { trigger } = useFormContext<TJurisdictionFieldValues>()
-  const [isEditing, setIsEditing] = useState(false)
-
-  const [officeAddress, officeHours, officeTelephone, officeEmail] = useWatch({
-    control,
-    name: ["officeAddress", "officeHours", "officeTelephone", "officeEmail"],
-  })
-
-  const hasPublicContent = contactInfoBannerHasContent(officeAddress, officeHours, officeTelephone, officeEmail)
-  if (!canManage && !hasPublicContent) {
-    return null
-  }
-
-  const columns: {
-    key: TContactInfoFieldKey
-    label: string
-    Icon: typeof MapPin
-  }[] = [
+  return [
     { key: "officeAddress", label: t("jurisdiction.contactInfoBanner.officeAddress"), Icon: MapPin },
     { key: "officeHours", label: t("jurisdiction.contactInfoBanner.officeHours"), Icon: Info },
     { key: "officeTelephone", label: t("jurisdiction.contactInfoBanner.telephone"), Icon: Phone },
     { key: "officeEmail", label: t("jurisdiction.contactInfoBanner.email"), Icon: Envelope },
   ]
+}
 
-  const fieldValues: Record<TContactInfoFieldKey, unknown> = {
-    officeAddress,
-    officeHours,
-    officeTelephone,
-    officeEmail,
-  }
-
-  const visibleColumns = canManage ? columns : columns.filter((column) => fieldHasContent(fieldValues[column.key]))
-
-  if (!canManage && visibleColumns.length === 0) {
-    return null
-  }
-
-  const visibleCount = visibleColumns.length
+function ContactInfoGrid({
+  qualifiedName,
+  columns,
+  renderValue,
+}: {
+  qualifiedName: string
+  columns: IContactInfoColumn[]
+  renderValue: (column: IContactInfoColumn) => React.ReactNode
+}) {
   const gridTemplateColumns = {
     base: "1fr",
-    md: visibleCount <= 1 ? "1fr" : "repeat(2, 1fr)",
-    xl: `repeat(${Math.min(visibleCount, 4)}, 1fr)`,
-  } as const
+    md: columns.length <= 1 ? "1fr" : "repeat(2, 1fr)",
+    xl: `repeat(${columns.length}, 1fr)`,
+  }
 
   return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      w="full"
-      {...(canManage
-        ? {
-            border: "1px dashed",
-            borderColor: "border.light",
-            p: 1,
-            gap: 1,
-          }
-        : {})}
-    >
-      {canManage && (
-        <Flex justify="flex-end" w="full">
-          <Button
-            variant="primary"
-            size="xs"
-            leftIcon={<Pencil size={12} />}
-            aria-label={isEditing ? t("ui.done") : t("ui.edit")}
-            onClick={async () => {
-              if (isEditing) {
-                const valid = await trigger(["officeAddress", "officeHours", "officeTelephone", "officeEmail"])
-                if (valid) setIsEditing(false)
-              } else {
-                setIsEditing(true)
-              }
-            }}
-          >
-            {isEditing ? t("ui.done") : t("ui.edit")}
-          </Button>
-        </Flex>
-      )}
-
-      <Flex direction="column" gap={4} w="full" bgColor="greys.grey10" py={4} px={6}>
-        <Heading as="h3" fontSize="md" fontWeight="bold" color="text.primary" w="full" mb={0}>
-          {qualifiedName}
-        </Heading>
-
-        <Grid templateColumns={gridTemplateColumns} gap={4} w="full">
-          {visibleColumns.map(({ key, label, Icon }) => (
+    <Flex direction="column" gap={4} w="full" bgColor="greys.grey10" py={4} px={6}>
+      <Heading as="h3" fontSize="md" fontWeight="bold" color="text.primary" w="full" mb={0}>
+        {qualifiedName}
+      </Heading>
+      <Grid templateColumns={gridTemplateColumns} gap={4} w="full">
+        {columns.map((column) => {
+          const { key, label, Icon } = column
+          return (
             <GridItem key={key} minW={0}>
-              <Controller
-                name={key}
-                control={control}
-                rules={getValidationRules(key, t)}
-                render={({ field: { value, onChange }, fieldState }) => {
-                  const text = typeof value === "string" ? value : ""
-                  const showFields = canManage && isEditing
-
-                  return (
-                    <Flex gap={4} align="flex-start" minH={8} minW={0}>
-                      <Flex
-                        align="center"
-                        justify="center"
-                        w={8}
-                        h={8}
-                        borderRadius="full"
-                        bg="theme.blueAlt"
-                        flexShrink={0}
-                      >
-                        <Icon size={16} color="white" />
-                      </Flex>
-                      <Flex direction="column" flex={1} minW={0}>
-                        <Text fontWeight="bold" color="text.primary">
-                          {label}
-                        </Text>
-                        {showFields ? (
-                          <EditField
-                            fieldKey={key}
-                            label={label}
-                            text={text}
-                            onChange={onChange}
-                            fieldState={fieldState}
-                          />
-                        ) : (
-                          <DisplayValue
-                            fieldKey={key}
-                            text={text}
-                            emptyHint={canManage ? t("jurisdiction.contactInfoBanner.emptyHint") : ""}
-                          />
-                        )}
-                      </Flex>
-                    </Flex>
-                  )
-                }}
-              />
+              <Flex gap={4} align="flex-start" minH={8} minW={0}>
+                <Flex align="center" justify="center" w={8} h={8} borderRadius="full" bg="theme.blueAlt" flexShrink={0}>
+                  <Icon size={16} color="white" />
+                </Flex>
+                <Flex direction="column" flex={1} minW={0}>
+                  <Text fontWeight="bold" color="text.primary">
+                    {label}
+                  </Text>
+                  {renderValue(column)}
+                </Flex>
+              </Flex>
             </GridItem>
-          ))}
-        </Grid>
-      </Flex>
-    </Box>
+          )
+        })}
+      </Grid>
+    </Flex>
   )
 }
 

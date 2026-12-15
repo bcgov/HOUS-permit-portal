@@ -3,7 +3,7 @@ import { CalendarBlank } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { useMatch, useParams } from "react-router-dom"
+import { useMatch } from "react-router-dom"
 import { useSearch } from "../../../../../hooks/use-search"
 import { IPermitProject } from "../../../../../models/permit-project"
 import { IProjectMeeting } from "../../../../../models/project-meeting"
@@ -17,26 +17,23 @@ interface IProps {
 
 export const InboxMeetingsTab = observer(({ permitProject }: IProps) => {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams<{ jurisdictionId: string }>()
-  const projectMeetingDetailMatch = useMatch(
-    "/jurisdictions/:jurisdictionId/submission-inbox/projects/:permitProjectId/meetings/:meetingId"
-  )
+  const projectMeetingDetailMatch = useMatch("/submission-inbox/projects/:permitProjectId/meetings/:meetingId")
   const { projectMeetingStore } = useMst()
 
   useSearch(projectMeetingStore, projectMeetingDetailMatch ? [null] : [permitProject.id, "reviewer-project-meetings"])
 
-  if (projectMeetingDetailMatch?.params.meetingId && jurisdictionId) {
+  if (projectMeetingDetailMatch?.params.meetingId) {
     return (
       <Flex direction="column" flex={1} minW={0} h="full" overflow="auto" bg="greys.white" p={10}>
         <Box w="full" maxW="container.lg">
-          <ReviewerMeetingDetailContent jurisdictionId={jurisdictionId} permitProject={permitProject} />
+          <ReviewerMeetingDetailContent permitProject={permitProject} />
         </Box>
       </Flex>
     )
   }
 
   const getRowPath = (projectMeeting: IProjectMeeting) =>
-    `/jurisdictions/${jurisdictionId}/submission-inbox/projects/${permitProject.id}/meetings/${projectMeeting.id}`
+    `/submission-inbox/projects/${permitProject.id}/meetings/${projectMeeting.id}`
 
   return (
     <Flex direction="column" flex={1} minW={0} h="full" overflow="hidden" bg="greys.white" p={10}>

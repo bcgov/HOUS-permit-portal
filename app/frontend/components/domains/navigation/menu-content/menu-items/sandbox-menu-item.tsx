@@ -12,7 +12,7 @@ export const SandboxMenuItem = observer(() => {
   const { t } = useTranslation()
   const { sandboxStore, userStore } = useMst()
   const { currentUser } = userStore
-  const { sandboxOptions } = currentUser.jurisdiction
+  const sandboxOptions = currentUser.jurisdiction?.sandboxOptions ?? []
   const { setCurrentSandboxId, clearSandboxId, isSandboxActive } = sandboxStore
 
   const { isOpen, onOpen, onClose } = useDisclosure()

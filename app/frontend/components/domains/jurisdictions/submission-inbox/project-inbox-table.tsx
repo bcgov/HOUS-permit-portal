@@ -18,7 +18,7 @@ import { format } from "date-fns"
 import { observer } from "mobx-react-lite"
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { datefnsTableDateFormat } from "../../../../constants"
 import { IPermitProject } from "../../../../models/permit-project"
 import { useMst } from "../../../../setup/root"
@@ -59,7 +59,6 @@ const SORT_FIELDS = [
 
 export const ProjectInboxTable = observer(function ProjectInboxTable({ searchStore, projects }: IProps) {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams()
   const {
     toggleSort,
     sort,
@@ -101,10 +100,8 @@ export const ProjectInboxTable = observer(function ProjectInboxTable({ searchSto
             <HStack spacing={1} flexShrink={0}>
               <UnreadIndicatorDot isUnread={!project.viewedAt} />
               <Box boxSize={5} flexShrink={0}>
-                {project.hasActiveProjectMeeting && jurisdictionId && project.activeProjectMeetingId && (
-                  <ActiveProjectMeetingIndicator
-                    to={`/jurisdictions/${jurisdictionId}/meetings/${project.activeProjectMeetingId}`}
-                  />
+                {project.hasActiveProjectMeeting && project.activeProjectMeetingId && (
+                  <ActiveProjectMeetingIndicator to={`/meetings/${project.activeProjectMeetingId}`} />
                 )}
               </Box>
             </HStack>

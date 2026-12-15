@@ -4,7 +4,6 @@ import { observer } from "mobx-react-lite"
 import React from "react"
 import { Trans, useTranslation } from "react-i18next"
 import { ITemplateVersion } from "../../../../../models/template-version"
-import { useMst } from "../../../../../setup/root"
 import { TemplateStatusTag } from "../../../../shared/requirement-template/template-status-tag"
 import { VersionTag } from "../../../../shared/version-tag"
 import { SubNavBar } from "../../../navigation/sub-nav-bar"
@@ -15,16 +14,14 @@ interface IProps {
 
 export const Header = observer(function Header({ templateVersion }: IProps) {
   const { t } = useTranslation()
-  const { userStore } = useMst()
-  const currentJurisdiction = userStore?.currentUser?.jurisdiction
 
   const breadCrumbs = [
     {
-      href: `/jurisdictions/${currentJurisdiction?.id}/configuration-management`,
+      href: "/configuration",
       title: t("site.breadcrumb.configurationManagement"),
     },
     {
-      href: `/jurisdictions/${currentJurisdiction?.id}/api-settings`,
+      href: "/configuration/api-settings",
       title: t("site.breadcrumb.apiSettings"),
     },
     {

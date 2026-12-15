@@ -324,11 +324,7 @@ const MainView = ({
               description={
                 <>
                   {t("digitalBuildingPermits.edit.requirementBlockSidebar.noResourcesYet")}{" "}
-                  <RouterLink
-                    to={`/jurisdictions/${currentJurisdiction.slug}/configuration-management/resources`}
-                    target="_blank"
-                    style={{ textDecoration: "underline" }}
-                  >
+                  <RouterLink to="/configuration/resources" target="_blank" style={{ textDecoration: "underline" }}>
                     {t("digitalBuildingPermits.edit.requirementBlockSidebar.addResourcesLink")}
                   </RouterLink>
                 </>
@@ -346,10 +342,7 @@ const MainView = ({
               </AccordionButton>
               <AccordionPanel pb={4} px={0}>
                 <VStack align="stretch" spacing={4}>
-                  <RouterLinkButton
-                    to={`/jurisdictions/${currentJurisdiction.slug}/configuration-management/resources`}
-                    variant="link"
-                  >
+                  <RouterLinkButton to="/configuration/resources" variant="link">
                     {t("digitalBuildingPermits.edit.requirementBlockSidebar.manageResourcesLink")}
                   </RouterLinkButton>
                   {(Object.entries(resourcesByCategory) as [string, IResource[]][]).map(([category, resources]) => (

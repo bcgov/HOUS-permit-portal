@@ -3,7 +3,6 @@ import { Chat, Download } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { useParams } from "react-router-dom"
 import { IPermitProject } from "../../../../../models/permit-project"
 import { ProjectNotesList } from "../../../../shared/notes/project-notes-list"
 
@@ -13,7 +12,6 @@ interface IProps {
 
 export const InboxNotesTab = observer(({ permitProject }: IProps) => {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams<{ jurisdictionId: string }>()
 
   return (
     <FlexColumn>
@@ -50,9 +48,7 @@ export const InboxNotesTab = observer(({ permitProject }: IProps) => {
         <ProjectNotesList
           notes={permitProject.notes}
           emptyDescription={t("submissionInbox.projectDetail.notesEmptyDescription")}
-          getMeetingPath={(note) =>
-            `/jurisdictions/${jurisdictionId}/submission-inbox/projects/${permitProject.id}/meetings/${note.projectMeetingId}`
-          }
+          getMeetingPath={(note) => `/submission-inbox/projects/${permitProject.id}/meetings/${note.projectMeetingId}`}
           getApplicationPath={(note) => `/permit-applications/${note.permitApplicationId}`}
         />
       </Box>

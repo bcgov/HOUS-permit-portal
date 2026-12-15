@@ -33,7 +33,7 @@ export const JurisdictionApiMappingsSetupIndexScreen = observer(function Jurisdi
 
   if (!currentUser?.jurisdiction) return <ErrorScreen error={new Error(t("errors.fetchJurisdiction"))} />
   if (currentJurisdiction && !currentJurisdiction.externalApiEnabled) {
-    return <RedirectScreen path={`/jurisdictions/${currentJurisdiction.slug}/api-settings`} />
+    return <RedirectScreen path="/configuration/api-settings" />
   }
   if (!status) return <LoadingScreen />
 
@@ -41,11 +41,11 @@ export const JurisdictionApiMappingsSetupIndexScreen = observer(function Jurisdi
 
   const breadCrumbs = [
     {
-      href: `/jurisdictions/${currentJurisdiction?.id}/configuration-management`,
+      href: "/configuration",
       title: t("site.breadcrumb.configurationManagement"),
     },
     {
-      href: `/jurisdictions/${currentJurisdiction?.id}/api-settings`,
+      href: "/configuration/api-settings",
       title: t("site.breadcrumb.apiSettings"),
     },
     {

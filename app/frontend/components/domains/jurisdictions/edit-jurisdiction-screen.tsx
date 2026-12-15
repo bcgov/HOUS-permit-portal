@@ -41,8 +41,9 @@ export const EditJurisdictionScreen = observer(() => {
       ...formData,
     }
     try {
-      await currentJurisdiction?.update(submissionData)
-      navigate(`/jurisdictions/${currentJurisdiction?.slug}`)
+      if (await currentJurisdiction?.update(submissionData)) {
+        navigate(`/jurisdictions/${currentJurisdiction.slug}/about`)
+      }
     } catch (submitError) {
       // Handle submission error (optional)
       console.error(submitError)

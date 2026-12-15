@@ -190,7 +190,7 @@ export const OverviewTabPanelContent = observer(({ permitProject }: IProps) => {
               <VStack align="flex-start" spacing={4} mt={8}>
                 <RouterLinkButton
                   variant="link"
-                  to={`/jurisdictions/${jurisdiction?.id}`}
+                  to={`/jurisdictions/${jurisdiction?.id}/about`}
                   leftIcon={<Info size={24} />}
                 >
                   {t("permitProject.overview.checkPermitNeeds")}

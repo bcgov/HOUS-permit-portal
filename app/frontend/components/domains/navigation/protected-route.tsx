@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite"
 import React from "react"
-import { Navigate, Outlet, useLocation } from "react-router-dom"
+import { createPath, Navigate, Outlet, useLocation } from "react-router-dom"
 import { useMst } from "../../../setup/root"
 
 interface IProps {
@@ -14,7 +14,10 @@ export const ProtectedRoute = observer(({ isAllowed, redirectPath = "/login", ch
   const { setAfterLoginPath } = sessionStore
 
   if (!isAllowed) {
-    if (!sessionStore.loggedIn) setAfterLoginPath(location.pathname)
+    if (!sessionStore.loggedIn) {
+      const targeted = location.pathname.startsWith("/jurisdictions/")
+      setAfterLoginPath(targeted ? createPath(location) : location.pathname)
+    }
     return <Navigate to={redirectPath || "/login"} replace />
   }
 

@@ -105,12 +105,11 @@ export const JurisdictionStoreModel = types
         self.inboxEnabledFilter = inboxEnabledFilter
       }
     },
-    fetchJurisdiction: flow(function* (id: string) {
-      let jurisdiction = self.getJurisdictionById(id)
+    fetchJurisdiction: flow(function* (id: string, options: { refresh?: boolean; signal?: AbortSignal } = {}) {
+      let jurisdiction = options.refresh ? undefined : self.getJurisdictionById(id)
       if (!jurisdiction) {
-        // Jurisdiction not found in the map, fetch from API
         const { ok, data: response } = yield self.environment.api.fetchJurisdiction(id)
-        if (ok && response.data) {
+        if (!options.signal?.aborted && ok && response?.data) {
           jurisdiction = response.data
           self.mergeUpdate(response.data, "jurisdictionMap")
         }

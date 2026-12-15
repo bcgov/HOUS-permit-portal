@@ -2,7 +2,7 @@ import { Box, Button, Flex, Heading, Text, VStack } from "@chakra-ui/react"
 import { observer } from "mobx-react-lite"
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { useMatch, useParams } from "react-router-dom"
+import { useMatch } from "react-router-dom"
 import { useSearch } from "../../../../hooks/use-search"
 import { IJurisdiction } from "../../../../models/jurisdiction"
 import { useMst } from "../../../../setup/root"
@@ -19,8 +19,7 @@ interface IProps {
 
 export const MeetingsTabPanelContent = observer(function MeetingsTabPanelContent({ currentJurisdiction }: IProps) {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams()
-  const reviewerMeetingDetailMatch = useMatch("/jurisdictions/:jurisdictionId/meetings/:meetingId")
+  const reviewerMeetingDetailMatch = useMatch("/meetings/:meetingId")
   const { projectMeetingInboxStore, sandboxStore, siteConfigurationStore } = useMst()
   const { currentSandboxId } = sandboxStore
   const projectMeetingsEnabled = Boolean(
@@ -35,11 +34,11 @@ export const MeetingsTabPanelContent = observer(function MeetingsTabPanelContent
       : [null]
   )
 
-  if (reviewerMeetingDetailMatch?.params.meetingId && jurisdictionId) {
+  if (reviewerMeetingDetailMatch?.params.meetingId) {
     return (
       <Flex direction="column" flex={1} minW={0} h="full" overflow="auto" bg="greys.white" p={10}>
         <Box w="full" maxW="container.lg">
-          <ReviewerMeetingDetailContent jurisdictionId={jurisdictionId} />
+          <ReviewerMeetingDetailContent />
         </Box>
       </Flex>
     )

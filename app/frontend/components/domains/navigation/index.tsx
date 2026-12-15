@@ -12,6 +12,13 @@ import { FlashMessage } from "../../shared/base/flash-message"
 import { LoadingScreen } from "../../shared/base/loading-screen"
 import { ObservedRoutes } from "../../shared/sentry/observed-routes"
 import { EULAScreen } from "../onboarding/eula"
+import { jurisdictionPaths } from "./jurisdiction-paths"
+import {
+  ConfigurationTarget,
+  JurisdictionInfoRoute,
+  LegacyJurisdictionRedirect,
+  LegacyStaffRoute,
+} from "./jurisdiction-routes"
 import { MatomoSpaPageviews } from "./matomo-spa-pageviews"
 import { NavBar } from "./nav-bar"
 import { ProtectedRoute } from "./protected-route"
@@ -156,9 +163,6 @@ const ProjectMeetingsJurisdictionFeatureAccessScreen = lazy(() =>
 
 const JurisdictionIndexScreen = lazy(() =>
   import("../jurisdictions/index").then((module) => ({ default: module.JurisdictionIndexScreen }))
-)
-const JurisdictionScreen = lazy(() =>
-  import("../jurisdictions/jurisdiction-screen").then((module) => ({ default: module.JurisdictionScreen }))
 )
 const JurisdictionStepCodeRequirementsScreen = lazy(() =>
   import("../jurisdictions/step-code-requirements-screen").then((module) => ({
@@ -597,6 +601,7 @@ const AppRoutes = observer(() => {
   const superAdminOnlyRoutes = (
     <>
       <Route path="/jurisdictions/new" element={<NewJurisdictionScreen />} />
+      <Route path={jurisdictionPaths.adminEdit} element={<JurisdictionInfoRoute mode="edit" />} />
       <Route path="/requirements-library" element={<RequirementsLibraryScreen />} />
       <Route path="/question-bank" element={<QuestionBankScreen />} />
       <Route path="/requirement-templates" element={<RequirementTemplatesScreen />} />
@@ -652,95 +657,94 @@ const AppRoutes = observer(() => {
     </>
   )
 
+  const energyStepRoutes = (prefix: string) => (
+    <>
+      <Route path={`${prefix}/energy-step`} element={<EnergyStepRequirementsScreen />} />
+      <Route path={`${prefix}/energy-step/part-9`} element={<Part9StepCodeConfigScreen />} />
+      <Route path={`${prefix}/energy-step/part-3`} element={<Part3OccupancyOverviewScreen />} />
+      <Route path={`${prefix}/energy-step/part-3/:occupancyKey`} element={<Part3OccupancyDetailScreen />} />
+      <Route path={`${prefix}/energy-step/climate-zones`} element={<ClimateZonesScreen />} />
+    </>
+  )
+
+  const apiSettingsRoutes = (path: string) => (
+    <Route path={path} element={<ExternalApiKeysIndexScreen />}>
+      <Route path="create" element={<ExternalApiKeyModalSubRoute />} />
+      <Route path=":externalApiKeyId/manage" element={<ExternalApiKeyModalSubRoute />} />
+    </Route>
+  )
+
   const adminOrManagerRoutes = (
     <>
-      <Route path="/jurisdictions/:jurisdictionId/users" element={<JurisdictionUserIndexScreen />} />
-      <Route path="/jurisdictions/:jurisdictionId/update" element={<EditJurisdictionScreen />} />
-      <Route path="/jurisdictions/:jurisdictionId/users/invite" element={<InviteScreen />} />
-      <Route path="/jurisdictions/:jurisdictionId/export-templates" element={<ExportTemplatesScreen />} />
-      <Route path="/jurisdictions/:jurisdictionId/api-settings" element={<ExternalApiKeysIndexScreen />}>
-        <Route path="create" element={<ExternalApiKeyModalSubRoute />} />
-        <Route path=":externalApiKeyId/manage" element={<ExternalApiKeyModalSubRoute />} />
+      <Route path="/configuration/users" element={<JurisdictionUserIndexScreen />} />
+      <Route path="/configuration/users/invite" element={<InviteScreen />} />
+      {apiSettingsRoutes("/configuration/api-settings")}
+      {energyStepRoutes("/configuration")}
+      <Route element={<LegacyStaffRoute />}>
+        <Route path="/jurisdictions/:jurisdictionId/users" element={<JurisdictionUserIndexScreen />} />
+        <Route path="/jurisdictions/:jurisdictionId/users/invite" element={<InviteScreen />} />
+        {apiSettingsRoutes("/jurisdictions/:jurisdictionId/api-settings")}
+        {energyStepRoutes("/jurisdictions/:jurisdictionId/configuration-management")}
       </Route>
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step"
-        element={<EnergyStepRequirementsScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step/part-9"
-        element={<Part9StepCodeConfigScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step/part-3"
-        element={<Part3OccupancyOverviewScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step/part-3/:occupancyKey"
-        element={<Part3OccupancyDetailScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step/climate-zones"
-        element={<ClimateZonesScreen />}
-      />
+      <Route path="/jurisdictions/:jurisdictionId/update" element={<EditJurisdictionScreen />} />
+      <Route path="/jurisdictions/:jurisdictionId/export-templates" element={<ExportTemplatesScreen />} />
     </>
   )
 
   const technicalSupportOrManagerRoutes = (
     <>
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management"
-        element={<ConfigurationManagementScreen />}
-      />
+      <Route path={jurisdictionPaths.configuration} element={<ConfigurationManagementScreen />} />
+      <Route path={jurisdictionPaths.edit} element={<JurisdictionInfoRoute mode="edit" active />} />
+      <Route path={jurisdictionPaths.legacyConfiguration} element={<LegacyJurisdictionRedirect configuration />} />
       {projectMeetingsEnabled && (
-        <Route
-          path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/project-meetings"
-          element={<ProjectMeetingsJurisdictionFeatureAccessScreen />}
-        />
+        <>
+          <Route
+            path="/configuration/feature-access/project-meetings"
+            element={<ProjectMeetingsJurisdictionFeatureAccessScreen />}
+          />
+          <Route element={<LegacyStaffRoute />}>
+            <Route
+              path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/project-meetings"
+              element={<ProjectMeetingsJurisdictionFeatureAccessScreen />}
+            />
+          </Route>
+        </>
       )}
-      <Route path="/jurisdictions/:jurisdictionId/users" element={<JurisdictionUserIndexScreen />} />
-      <Route path="/jurisdictions/:jurisdictionId/users/invite" element={<InviteScreen />} />
     </>
   )
 
   const managerOrReviewerRoutes = (
     <>
-      <Route path="/jurisdictions/:jurisdictionId/submission-inbox/projects/:permitProjectId">
+      <Route path="/submission-inbox/projects/:permitProjectId">
         <Route index element={<InboxProjectDetailScreen />} />
         <Route path="*" element={<InboxProjectDetailScreen />} />
       </Route>
-      <Route path="/jurisdictions/:jurisdictionId/submission-inbox" element={<ReviewerWorkspaceScreen />} />
-      <Route path="/jurisdictions/:jurisdictionId/meetings/:meetingId" element={<ReviewerWorkspaceScreen />} />
-      <Route path="/jurisdictions/:jurisdictionId/meetings" element={<ReviewerWorkspaceScreen />} />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/my-jurisdiction-about-page"
-        element={<ReviewStaffMyJurisdictionAboutPageScreen />}
-      />
+      <Route path="/submission-inbox" element={<ReviewerWorkspaceScreen />} />
+      <Route path="/meetings/:meetingId" element={<ReviewerWorkspaceScreen />} />
+      <Route path="/meetings" element={<ReviewerWorkspaceScreen />} />
       {allowDesignatedReviewer && (
         <Route
-          path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/limit-who-can-request-revisions-from-submitters"
+          path="/configuration/feature-access/limit-who-can-request-revisions-from-submitters"
           element={<DesignatedReviewerScreen />}
         />
       )}
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step"
-        element={<EnergyStepRequirementsScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step/part-9"
-        element={<Part9StepCodeConfigScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step/part-3"
-        element={<Part3OccupancyOverviewScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step/part-3/:occupancyKey"
-        element={<Part3OccupancyDetailScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/energy-step/climate-zones"
-        element={<ClimateZonesScreen />}
-      />
+      {energyStepRoutes("/configuration")}
+      <Route element={<LegacyStaffRoute />}>
+        <Route path="/jurisdictions/:jurisdictionId/submission-inbox/projects/:permitProjectId">
+          <Route index element={<InboxProjectDetailScreen />} />
+          <Route path="*" element={<InboxProjectDetailScreen />} />
+        </Route>
+        <Route path="/jurisdictions/:jurisdictionId/submission-inbox" element={<ReviewerWorkspaceScreen />} />
+        <Route path="/jurisdictions/:jurisdictionId/meetings/:meetingId" element={<ReviewerWorkspaceScreen />} />
+        <Route path="/jurisdictions/:jurisdictionId/meetings" element={<ReviewerWorkspaceScreen />} />
+        {allowDesignatedReviewer && (
+          <Route
+            path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/limit-who-can-request-revisions-from-submitters"
+            element={<DesignatedReviewerScreen />}
+          />
+        )}
+        {energyStepRoutes("/jurisdictions/:jurisdictionId/configuration-management")}
+      </Route>
       <Route path="/permit-applications/:permitApplicationId" element={<ReviewPermitApplicationScreen />} />
     </>
   )
@@ -759,32 +763,40 @@ const AppRoutes = observer(() => {
         path="/digital-building-permits/:templateVersionId/settings"
         element={<JurisdictionDigitalPermitSettingsScreen />}
       />
+      <Route path="/configuration/feature-access" element={<ReviewManagerFeatureAccessScreen />} />
       <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/feature-access"
-        element={<ReviewManagerFeatureAccessScreen />}
+        path="/configuration/feature-access/my-jurisdiction-about-page"
+        element={<ReviewStaffMyJurisdictionAboutPageScreen />}
       />
       <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/my-jurisdiction-about-page"
-        element={<ReviewManagerFeatureAccessScreen />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/submissions-inbox-setup"
+        path="/configuration/feature-access/submissions-inbox-setup"
         element={<SubmissionsInboxSetupScreenLazy />}
       />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/resources"
-        element={<ResourcesScreenLazy />}
-      />
-      <Route
-        path="/jurisdictions/:jurisdictionId/configuration-management/feature-access"
-        element={<ReviewManagerFeatureAccessScreen />}
-      />
+      <Route path="/configuration/resources" element={<ResourcesScreenLazy />} />
+      <Route element={<LegacyStaffRoute />}>
+        <Route
+          path="/jurisdictions/:jurisdictionId/configuration-management/feature-access"
+          element={<ReviewManagerFeatureAccessScreen />}
+        />
+        <Route
+          path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/my-jurisdiction-about-page"
+          element={<ReviewStaffMyJurisdictionAboutPageScreen />}
+        />
+        <Route
+          path="/jurisdictions/:jurisdictionId/configuration-management/feature-access/submissions-inbox-setup"
+          element={<SubmissionsInboxSetupScreenLazy />}
+        />
+        <Route
+          path="/jurisdictions/:jurisdictionId/configuration-management/resources"
+          element={<ResourcesScreenLazy />}
+        />
+        <Route
+          path="/jurisdictions/:jurisdictionId/api-settings/api-mappings/digital-building-permits/:templateVersionId/edit"
+          element={<EditJurisdictionApiMappingScreen />}
+        />
+      </Route>
       <Route path="/digital-building-permits" element={<JurisdictionDigitalPermitScreen />} />
       <Route path="/api-settings/api-mappings" element={<JurisdictionApiMappingsSetupIndexScreen />} />
-      <Route
-        path="/jurisdictions/:jurisdictionId/api-settings/api-mappings/digital-building-permits/:templateVersionId/edit"
-        element={<EditJurisdictionApiMappingScreen />}
-      />
       <Route
         path="/api-settings/api-mappings/digital-building-permits/:templateVersionId/edit"
         element={<EditJurisdictionApiMappingScreen />}
@@ -952,7 +964,7 @@ const AppRoutes = observer(() => {
             />
           }
         >
-          {adminOrManagerRoutes}
+          <Route element={<ConfigurationTarget />}>{adminOrManagerRoutes}</Route>
         </Route>
 
         <Route
@@ -974,7 +986,7 @@ const AppRoutes = observer(() => {
             />
           }
         >
-          {managerOrReviewerRoutes}
+          <Route element={<ConfigurationTarget />}>{managerOrReviewerRoutes}</Route>
         </Route>
 
         <Route
@@ -985,7 +997,7 @@ const AppRoutes = observer(() => {
             />
           }
         >
-          {technicalSupportOrManagerRoutes}
+          <Route element={<ConfigurationTarget />}>{technicalSupportOrManagerRoutes}</Route>
         </Route>
 
         <Route
@@ -996,7 +1008,18 @@ const AppRoutes = observer(() => {
             />
           }
         >
-          {reviewManagerOnlyRoutes}
+          <Route element={<ConfigurationTarget />}>{reviewManagerOnlyRoutes}</Route>
+        </Route>
+
+        <Route
+          element={
+            <ProtectedRoute
+              isAllowed={(isAllowedForManagerOrReviewer || isAllowedForAdminOrManager) && !isUnconfirmed}
+              redirectPath={(mustAcceptEula && "/") || (loggedIn && "/not-found")}
+            />
+          }
+        >
+          <Route path={jurisdictionPaths.preview} element={<JurisdictionInfoRoute mode="preview" />} />
         </Route>
 
         <Route element={<ProtectedRoute isAllowed={!loggedIn} redirectPath="/" />}>
@@ -1053,7 +1076,11 @@ const AppRoutes = observer(() => {
         />
         <Route
           path="/jurisdictions/:jurisdictionId"
-          element={loggedIn && isUnconfirmed ? <RedirectScreen path="/" /> : <JurisdictionScreen />}
+          element={loggedIn && isUnconfirmed ? <RedirectScreen path="/" /> : <LegacyJurisdictionRedirect />}
+        />
+        <Route
+          path={jurisdictionPaths.about}
+          element={loggedIn && isUnconfirmed ? <RedirectScreen path="/" /> : <JurisdictionInfoRoute mode="public" />}
         />
         <Route path="/part-3-step-code" element={<RedirectScreen path="start" />} />
         <Route path="/part-3-step-code/:stepCodeId" element={<Part3StepCodeForm />} />

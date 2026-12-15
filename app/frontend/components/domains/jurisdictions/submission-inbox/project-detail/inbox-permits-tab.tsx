@@ -3,7 +3,6 @@ import { ClipboardText, Columns, ListDashes } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React, { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useParams } from "react-router-dom"
 import { useJurisdiction } from "../../../../../hooks/resources/use-jurisdiction"
 import { useSearch } from "../../../../../hooks/use-search"
 import { IPermitProject } from "../../../../../models/permit-project"
@@ -28,7 +27,6 @@ interface IProps {
 
 export const InboxPermitsTab = observer(function InboxPermitsTab({ permitProject }: IProps) {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams<{ jurisdictionId: string }>()
   const { currentJurisdiction } = useJurisdiction()
   const { collaboratorStore, sandboxStore, submissionInboxStore } = useMst()
   const { currentSandboxId } = sandboxStore
@@ -36,7 +34,7 @@ export const InboxPermitsTab = observer(function InboxPermitsTab({ permitProject
 
   const applications = permitProject.inboxTablePermitApplications
 
-  useSearch(permitProject, [permitProject.id, jurisdictionId, JSON.stringify(currentSandboxId)])
+  useSearch(permitProject, [permitProject.id, currentJurisdiction?.id, JSON.stringify(currentSandboxId)])
 
   const loadCollaboratorOptions = useCallback(async (): Promise<IOption[]> => {
     if (!currentJurisdiction?.id) return []

@@ -135,12 +135,12 @@ function isPermitApplicationInfoPath(path: string): boolean {
 }
 
 function isSubmissionInboxPath(path: string): boolean {
-  const regex = /^\/jurisdictions\/[a-z\d-]+\/submission-inbox/
+  const regex = /^\/submission-inbox|^\/jurisdictions\/[a-z\d-]+\/submission-inbox/
   return regex.test(path)
 }
 
 function isMeetingPath(path: string): boolean {
-  const regex = /^\/jurisdictions\/[a-z\d-]+\/meetings/
+  const regex = /^\/meetings|^\/jurisdictions\/[a-z\d-]+\/meetings/
   return regex.test(path)
 }
 
@@ -251,7 +251,7 @@ const NavBarContent = observer(function NavBarContent() {
                 {(currentUser?.isReviewStaff || currentUser?.isTechnicalSupport) &&
                   !currentUser.isRegionalReviewManager && (
                     <Flex direction="column">
-                      <Text color="greys.white">{currentUser.jurisdiction.name}</Text>
+                      <Text color="greys.white">{currentUser.jurisdiction?.name}</Text>
                       <Text color="whiteAlpha.700" textAlign="right" variant="tiny_uppercase">
                         {t(`user.roles.${currentUser.role as EUserRoles}`)}
                       </Text>
@@ -263,7 +263,7 @@ const NavBarContent = observer(function NavBarContent() {
                     <Text color="whiteAlpha.700" textAlign="right" variant="tiny_uppercase" whiteSpace="nowrap">
                       {t(`user.roles.${currentUser.role as EUserRoles}`)}
                     </Text>
-                    <RegionalRMJurisdictionSelect key={rmJurisdictionSelectKey} />
+                    {currentUser.jurisdiction && <RegionalRMJurisdictionSelect key={rmJurisdictionSelectKey} />}
                   </VStack>
                 )}
                 {currentUser?.isSuperAdmin && (
@@ -285,12 +285,7 @@ const NavBarContent = observer(function NavBarContent() {
                   />
                 )}
                 {currentUser?.isReviewStaff && (
-                  <RouterLinkButton
-                    px={2}
-                    to={`/jurisdictions/${currentUser?.jurisdiction?.slug}/submission-inbox`}
-                    variant="ghost"
-                    color="greys.white"
-                  >
+                  <RouterLinkButton px={2} to="/submission-inbox" variant="ghost" color="greys.white">
                     <Tray size={24} />
                     <Show above="xl">
                       <Box as="span" ml={2}>

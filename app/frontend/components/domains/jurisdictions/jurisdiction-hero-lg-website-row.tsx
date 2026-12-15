@@ -34,34 +34,33 @@ function HeroLgBackToWebsiteLink({ href, jurisdictionName }: { href: string; jur
 }
 
 export function JurisdictionHeroLgWebsiteRow({
-  canManageAbout,
+  isEditor,
   jurisdictionName,
   persistedWebsiteUrl = "",
 }: {
-  canManageAbout: boolean
+  isEditor: boolean
   jurisdictionName: string
   persistedWebsiteUrl?: string
 }) {
+  if (isEditor) return <WebsiteEditor jurisdictionName={jurisdictionName} />
+
+  const websiteUrl = persistedWebsiteUrl.trim()
+  if (!websiteUrl) return null
+
+  return (
+    <Box minH={6} w="full" minW={0}>
+      <HeroLgBackToWebsiteLink href={websiteUrl} jurisdictionName={jurisdictionName} />
+    </Box>
+  )
+}
+
+function WebsiteEditor({ jurisdictionName }: { jurisdictionName: string }) {
   const { t } = useTranslation()
   const { watch, trigger, formState } = useFormContext<TJurisdictionFieldValues>()
   const { errors } = formState
   const [isEditingWebsite, setIsEditingWebsite] = useState(false)
   const websiteUrlError = errors.websiteUrl
-  const watchedUrl = watch("websiteUrl")
-  const watchedTrimmed = typeof watchedUrl === "string" ? watchedUrl.trim() : ""
-  const persistedTrimmed = (persistedWebsiteUrl ?? "").trim()
-  const websiteUrl = isEditingWebsite ? watchedTrimmed : watchedTrimmed || persistedTrimmed
-  const showRow = websiteUrl.length > 0 || canManageAbout
-
-  if (!showRow) return null
-
-  if (!canManageAbout) {
-    return (
-      <Box minH={6} w="full" minW={0}>
-        <HeroLgBackToWebsiteLink href={websiteUrl} jurisdictionName={jurisdictionName} />
-      </Box>
-    )
-  }
+  const websiteUrl = watch("websiteUrl")?.trim()
 
   return (
     <Box w="full" minH={6} minW={0} pb={isEditingWebsite && websiteUrlError ? 7 : 0}>

@@ -122,7 +122,7 @@ export const JurisdictionSearch = observer(({}: IJurisdictionSearchProps) => {
             <RouterLinkButton
               variant="ghost"
               color="greys.white"
-              to={`/jurisdictions/${jurisdiction.slug}`}
+              to={`/jurisdictions/${jurisdiction.slug}/about`}
               icon={<CaretRight size={16} />}
               textDecoration={"underline"}
               _hover={{
