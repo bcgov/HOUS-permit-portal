@@ -5269,6 +5269,8 @@ Thank you,
           },
           changeRole: "Change role",
           newEmail: "New notification email address",
+          sameAsVerifiedNotificationEmail:
+            "New notification email address must be different from the currently verified notification email address.",
           changeEmail: "Change email",
           deleteAccount: "To delete your account, please contact <1>digital.codes.permits@gov.bc.ca</1>.",
           archiveMyAccount: "Close account",
