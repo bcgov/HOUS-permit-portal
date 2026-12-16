@@ -9,6 +9,7 @@ import { build } from "vite"
 // Exercise the real composed models, including their circular references.
 const models = {
   RootStoreModel: "../stores/root-store.ts",
+  PermitApplicationStoreModel: "../stores/permit-application-store.ts",
   SiteConfigurationStoreModel: "../stores/site-configuration-store.ts",
   Part3StepCodeModel: "part-3-step-code.ts",
   Part9StepCodeModel: "part-9-step-code.ts",
@@ -43,9 +44,45 @@ const buildDir = mkdtempSync(join(tmpdir(), "bph-model-contracts-"))
 after(() => rmSync(buildDir, { recursive: true, force: true }))
 const modulePath = join(buildDir, "models.mjs")
 writeFileSync(modulePath, chunk.code)
-const { Part3StepCodeModel, Part9StepCodeModel, SiteConfigurationStoreModel, TemplateVersionModel } = await import(
-  pathToFileURL(modulePath).href
-)
+const {
+  PermitApplicationStoreModel,
+  Part3StepCodeModel,
+  Part9StepCodeModel,
+  SiteConfigurationStoreModel,
+  TemplateVersionModel,
+} = await import(pathToFileURL(modulePath).href)
+
+test("an application grant enables submission without showing block access controls", () => {
+  const panel = { type: "panel", id: "182623b1-99d4-41d5-b647-772f67864653", components: [] }
+  const application = {
+    id: "application",
+    number: "001",
+    status: "new_draft",
+    createdAt: 0,
+    updatedAt: 0,
+    formJson: { components: [{ components: [panel] }] },
+    currentUserAccess: {
+      level: "limited",
+      editApplication: true,
+      submitApplication: true,
+      manageApplicationAccess: false,
+    },
+  }
+  const user = { id: "member" }
+  const store = PermitApplicationStoreModel.volatile(() => ({ userStore: { currentUser: user } })).create({
+    permitApplicationMap: { application },
+  })
+  const draft = store.getPermitApplicationById(application.id)
+  const editAccessLink = () => draft.editFormattedFormJson.components[0].components[0].editAccess
+
+  assert.equal(draft.canUserSubmit(user), true)
+  assert.equal(editAccessLink(), undefined)
+
+  draft.__mergeUpdate({
+    currentUserAccess: { ...application.currentUserAccess, level: "expanded", manageApplicationAccess: true },
+  })
+  assert.equal(editAccessLink(), true)
+})
 
 for (const [description, invalidResponse] of [
   ["a failed response with a null body", { ok: false, data: null }],

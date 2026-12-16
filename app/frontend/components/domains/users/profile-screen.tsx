@@ -121,6 +121,11 @@ export const ProfileScreen = observer(({}: IProfileScreenProps) => {
       emailControl: "preferenceAttributes.enableEmailProjectMeetingRescheduledNotification",
     },
     {
+      event: t("user.notifications.projectMeetingNoteAdded"),
+      inAppControl: "preferenceAttributes.enableInAppProjectMeetingNoteAddedNotification",
+      emailControl: "preferenceAttributes.enableEmailProjectMeetingNoteAddedNotification",
+    },
+    {
       event: t("user.notifications.reviewStarted"),
       inAppControl: "preferenceAttributes.enableInAppApplicationViewNotification",
       emailControl: "preferenceAttributes.enableEmailApplicationViewNotification",

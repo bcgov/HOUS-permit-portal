@@ -195,7 +195,7 @@ RSpec.describe ProjectMeeting, type: :model do
       expect { meeting.submit_request! }.to have_enqueued_mail(
         PermitHubMailer,
         :notify_project_meeting_submitted
-      ).with(meeting)
+      ).with(meeting, meeting.requested_by)
     end
 
     it "enqueues jurisdiction recipient notifications" do
@@ -275,7 +275,7 @@ RSpec.describe ProjectMeeting, type: :model do
       expect { meeting.schedule! }.to have_enqueued_mail(
         PermitHubMailer,
         :notify_project_meeting_scheduled
-      ).with(meeting)
+      ).with(meeting, meeting.requested_by)
     end
 
     it "enqueues scheduled meeting emails for jurisdiction contacts" do

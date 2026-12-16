@@ -16,7 +16,7 @@ const baseStyle = definePartsStyle({
       opacity: 1,
       _hover: {
         borderColor: "border.light",
-        cursor: "auto",
+        cursor: "not-allowed",
       },
     },
     _placeholder: { color: "greys.grey01" },

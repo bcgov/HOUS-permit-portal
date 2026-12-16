@@ -1,5 +1,7 @@
 class PermitApplicationBlueprint < Blueprinter::Base
-  view :base do
+  # A project member who cannot open the application (Limited) still sees it
+  # in the project list. No files, PDFs, or submission versions.
+  view :summary do
     identifier :id
     fields :nickname,
            :status,
@@ -10,16 +12,11 @@ class PermitApplicationBlueprint < Blueprinter::Base
            :full_address,
            :pid,
            :pin,
-           :zipfile_size,
-           :zipfile_name,
-           :zipfile_url,
            :reference_number,
            :submitted_at,
            :resubmitted_at,
            :revisions_requested_at,
            :issued_at,
-           :missing_pdfs,
-           :report_generation_issues,
            :template_nickname,
            :discarded_at,
            :days_in_queue,
@@ -30,14 +27,23 @@ class PermitApplicationBlueprint < Blueprinter::Base
     field :tags do |pa, _options|
       pa.template_tag_list
     end
-    association :submission_versions,
-                blueprint: SubmissionVersionBlueprint,
-                view: :base
     association :submitter, blueprint: UserBlueprint, view: :minimal
 
+    field :can_archive_draft do |pa, options|
+      options[:project_access]&.archive_draft?(pa) || false
+    end
+
+    # Project-wide view is Full or Expanded. A grant opens this one application.
+    field :can_open do |pa, options|
+      user = options[:current_user]
+      next false unless user
+      next true if options[:project_access]&.view_application?
+
+      pa.block_granted_to?(user) || pa.application_granted_to?(user)
+    end
+
     field :created_by do |pa, _options|
-      # ponytail: applications created before created_by was stored only have a submitter
-      creator = pa.created_by || pa.submitter
+      creator = pa.created_by
       next unless creator
 
       if creator.is_a?(User)
@@ -63,38 +69,89 @@ class PermitApplicationBlueprint < Blueprinter::Base
     field :allowed_manual_transitions, default: []
   end
 
+  view :submission_package do
+    fields :zipfile_size,
+           :zipfile_name,
+           :missing_pdfs,
+           :report_generation_issues
+
+    field :zipfile_url do |pa, options|
+      if options[:full_package] || options[:project_access]&.view_application?
+        next pa.zipfile_url
+      end
+
+      user = options[:current_user]
+      next unless user
+
+      case pa.submission_requirement_block_edit_permissions(user_id: user.id)
+      when :all
+        pa.zipfile_url
+      when nil
+        if user.super_admin? || user.review_staff_of?(pa.jurisdiction_id)
+          pa.zipfile_url
+        end
+      end
+    end
+  end
+
+  view :base do
+    include_view :summary
+    include_view :submission_package
+
+    association :submission_versions,
+                blueprint: SubmissionVersionBlueprint,
+                view: :base
+  end
+
   view :project_base do
     include_view :base
+
+    field :can_archive_draft do |pa, options|
+      options[:project_access]&.archive_draft?(pa) || false
+    end
+
     association :permit_collaborations,
                 blueprint: PermitCollaborationBlueprint,
                 view: :base do |pa, options|
-      collabs = pa.permit_collaborations(options[:current_user])
       if options[:current_user]&.review_staff?
-        collabs
+        pa.permit_collaborations(options[:current_user])
       else
-        collabs.select(&:submission?)
+        []
       end
     end
   end
 
   view :jurisdiction_review_inbox do
     include_view :base
+    field :zipfile_url
 
     association :supporting_documents, blueprint: SupportingDocumentBlueprint
     association :permit_collaborations,
                 blueprint: PermitCollaborationBlueprint,
                 view: :base do |pa, _options|
-      pa.permit_collaborations.where(collaboration_type: :review)
+      pa.permit_collaborations
     end
     association :submitter, blueprint: UserBlueprint, view: :minimal
   end
 
+  view :compliance_update do
+    identifier :id
+
+    field :formatted_compliance_data do |pa, options|
+      pa.formatted_compliance_data(
+        permissions: compliance_permissions(pa, options)
+      )
+    end
+
+    field :digital_seal_checks do |pa, options|
+      pa.digital_seal_checks(permissions: compliance_permissions(pa, options))
+    end
+  end
+
   view :extended do
     include_view :base
-    fields :formatted_compliance_data,
-           :digital_seal_checks,
-           :front_end_form_update,
-           :form_customizations,
+    include_view :compliance_update
+    fields :form_customizations,
            :unseen_elective_field_ids,
            :unseen_customization_change_id
 
@@ -102,6 +159,23 @@ class PermitApplicationBlueprint < Blueprinter::Base
 
     field :is_fully_loaded do |_pa, _options|
       true
+    end
+
+    # The application contact who has not shared a project email or phone.
+    field :submitter_needs_shared_contact do |pa, options|
+      membership = pa.submitter_membership
+      user = options[:current_user]
+      membership.present? && user.present? && membership.user_id == user.id &&
+        !membership.project_contact_provided?
+    end
+
+    # Project permissions plus any grant for this application.
+    field :current_user_access do |pa, options|
+      ProjectAccess.new(
+        options[:current_user],
+        pa.permit_project&.sandbox,
+        pa.permit_project
+      ).to_h(application: pa)
     end
 
     field :form_json do |pa, options|
@@ -154,14 +228,16 @@ class PermitApplicationBlueprint < Blueprinter::Base
     association :permit_collaborations,
                 blueprint: PermitCollaborationBlueprint,
                 view: :base do |pa, options|
-      collabs = pa.permit_collaborations(options[:current_user])
       if options[:current_user]&.review_staff?
-        collabs
+        pa.permit_collaborations(options[:current_user])
       else
-        collabs.select(&:submission?)
+        []
       end
     end
-    association :permit_block_statuses, blueprint: PermitBlockStatusBlueprint
+    association :permit_block_statuses,
+                blueprint: PermitBlockStatusBlueprint do |pa|
+      pa.permit_block_statuses.submission
+    end
     association :submission_versions,
                 blueprint: SubmissionVersionBlueprint,
                 view: :extended
@@ -190,6 +266,7 @@ class PermitApplicationBlueprint < Blueprinter::Base
   view :jurisdiction_review_extended do
     include_view :extended
     # reinclude fields to show all data for reviewers, which were filtered out in the extended view due to collaboration
+    field :zipfile_url
     field :form_json
     field :submission_data do |pa, _options|
       pa.formatted_submission_data
@@ -199,6 +276,10 @@ class PermitApplicationBlueprint < Blueprinter::Base
                 view: :base do |pa, _options|
       pa.permit_collaborations
     end
+    association :permit_block_statuses,
+                blueprint: PermitBlockStatusBlueprint do |pa|
+      pa.permit_block_statuses.review
+    end
     association :all_submission_version_completed_supporting_documents,
                 blueprint: SupportingDocumentBlueprint
     association :submission_versions,
@@ -206,11 +287,17 @@ class PermitApplicationBlueprint < Blueprinter::Base
                 view: :review_extended
   end
 
-  view :compliance_update do
-    identifier :id
-    fields :formatted_compliance_data,
-           :front_end_form_update,
-           :digital_seal_checks
+  def self.compliance_permissions(application, options)
+    user = options[:current_user]
+    return :all unless user
+
+    permissions = application.submission_permissions_for(user)
+    return permissions if permissions
+    if user.super_admin? || user.review_staff_of?(application.jurisdiction_id)
+      return :all
+    end
+
+    nil
   end
 
   view :external_api do
@@ -307,12 +394,7 @@ class PermitApplicationBlueprint < Blueprinter::Base
 
   view :supporting_docs_update do
     identifier :id
-
-    fields :missing_pdfs,
-           :report_generation_issues,
-           :zipfile_size,
-           :zipfile_name,
-           :zipfile_url
+    include_view :submission_package
 
     association :supporting_documents,
                 blueprint: SupportingDocumentBlueprint do |pa, options|

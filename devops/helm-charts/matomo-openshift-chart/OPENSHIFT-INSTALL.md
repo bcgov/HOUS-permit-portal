@@ -67,10 +67,10 @@ once per database, using these steps:
      chart at a database/PVC that was never installed through the wizard.
      Force the wizard to reappear by removing that file from the _running_ pod
      (it will be regenerated on the next pod restart, so this is safe):
-     ```bash
+     `bash
      oc exec -n <namespace> deploy/matomo-dashboard -c matomo -- \
        mv /var/www/html/config/config.ini.php /var/www/html/config/config.ini.php.bak
-     ```
+     `
      Then reload the dashboard URL — it should show the Installation wizard again.
 3. Walk through the wizard using the values already in your `-f` values file:
    - **Database Setup**: Server = `db.hostname`, Login = `db.username`,

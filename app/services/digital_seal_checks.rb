@@ -65,11 +65,21 @@ class DigitalSealChecks
     pending_entries.filter_map(&:document).uniq(&:id)
   end
 
-  def summary
+  def summary(permissions: :all)
+    visible = entries
+    unless permissions == :all
+      visible =
+        entries.select do |entry|
+          permissions&.include?(
+            @application.block_id_from_data_key(entry.field_key)
+          )
+        end
+    end
     {
-      pending_count: pending_entries.length,
+      pending_count:
+        visible.count { |entry| !self.class.finished?(entry.document) },
       failed_count:
-        entries.count do |entry|
+        visible.count do |entry|
           self.class.finished?(entry.document) &&
             entry.document.compliance_data["status"] == "failed"
         end

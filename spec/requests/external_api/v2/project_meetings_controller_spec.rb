@@ -168,7 +168,7 @@ RSpec.describe "External API v2 project meetings", type: :request do
       expect { accept_meeting(phone_schedule) }.to have_enqueued_mail(
         PermitHubMailer,
         :notify_project_meeting_scheduled
-      ).with(project_meeting)
+      ).with(project_meeting, project_meeting.requested_by)
 
       expect(response).to have_http_status(:ok)
       json = JSON.parse(response.body).fetch("data")

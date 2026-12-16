@@ -31,7 +31,14 @@ export const ProjectGridRow = observer(({ project }: IProjectGridRowProps) => {
           <ActiveProjectMeetingIndicator to={`/projects/${project.id}/meetings/${project.activeProjectMeetingId}`} />
         )}
       </SearchGridItem>
-      <SearchGridItem>{project.title}</SearchGridItem>
+      <SearchGridItem>
+        <Flex direction="column">
+          <Text>{project.title}</Text>
+          <Text fontSize="sm" color="text.secondary">
+            {project.number}
+          </Text>
+        </Flex>
+      </SearchGridItem>
       <SearchGridItem>
         <Flex direction="column">
           <Text fontWeight="bold">{project.jurisdictionDisambiguatedName}</Text>

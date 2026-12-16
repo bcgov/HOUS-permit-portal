@@ -112,6 +112,27 @@ class ProjectMeeting < ApplicationRecord
     )
   end
 
+  def note_added_event_notification_data(note)
+    {
+      "id" => SecureRandom.uuid,
+      "action_text" =>
+        I18n.t(
+          "notification.project_meeting.note_added",
+          jurisdiction_name:
+            permit_project.jurisdiction&.qualified_name.presence ||
+              "The jurisdiction",
+          project_number: permit_project&.number
+        ),
+      "action_type" =>
+        Constants::NotificationActionTypes::PROJECT_MEETING_NOTE_ADDED,
+      "object_data" => {
+        "permit_project_id" => permit_project.id,
+        "project_meeting_id" => id,
+        "note_id" => note.id
+      }
+    }
+  end
+
   def search_data
     {
       permit_project_id: permit_project_id,
