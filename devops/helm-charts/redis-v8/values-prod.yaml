@@ -9,12 +9,12 @@ redis:
     quorum: 2
     resources:
       requests:
-        cpu: 100m
+        cpu: 50m
         memory: 128Mi
   replicaCount: 3
   persistence:
     size: 1Gi
   resources:
     requests:
-      cpu: 200m
+      cpu: 50m
       memory: 256Mi
