@@ -1277,6 +1277,11 @@
   button {
     display: none;
   }
+
+  // Form.io reserves 80px for a full form. A single frozen answer should hug its value.
+  .formio-form {
+    min-height: 0;
+  }
 }
 
 .formio-component-file .formio-component-button a {

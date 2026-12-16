@@ -1,0 +1,56 @@
+# Leave unset to use Elasticsearch's default for Searchkick indexes.
+searchkickIndexReplicas: null
+# Base names of the application's Searchkick indexes.
+searchkickIndexNames:
+  - collaborators
+  - contacts
+  - jurisdictions
+  - overheating_codes
+  - permit_applications
+  - permit_projects
+  - pre_checks
+  - project_meetings
+  - release_notes
+  - requirement_blocks
+  - requirement_questions
+  - requirement_templates
+  - step_codes
+  - users
+
+elasticsearch:
+  fullnameOverride: elasticsearch-v9
+  clusterName: permit-portal-search-v9
+  image:
+    repository: image-registry.openshift-image-registry.svc:5000/bb18ab-dev/elasticsearch
+    # linux/amd64 manifest imported from Elastic's registry
+    tag: "9.5.7@sha256:b1afeff2d9675608c0a02c08af0086b2fba24a50a24f199d5be896403bce591e"
+  security:
+    enabled: false
+    generatePasswords: false
+  podSecurityContext:
+    runAsUser: null
+    fsGroup: null
+  sysctlInit:
+    enabled: false
+  extraConfig:
+    node.store.allow_mmap: false
+  master:
+    replicaCount: 1
+    heapSize: 512m
+    resources:
+      requests: {cpu: 100m, memory: 1Gi}
+      limits: {memory: 1Gi}
+    persistence:
+      size: 1Gi
+      retentionPolicy: {whenDeleted: Retain, whenScaled: Retain}
+  data:
+    replicaCount: 1
+    heapSize: 1g
+    resources:
+      requests: {cpu: 200m, memory: 2Gi}
+      limits: {memory: 2Gi}
+    persistence:
+      size: 2Gi
+      retentionPolicy: {whenDeleted: Retain, whenScaled: Retain}
+  coordinating:
+    replicaCount: 0

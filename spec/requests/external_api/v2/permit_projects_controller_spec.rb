@@ -56,7 +56,7 @@ RSpec.describe "External API v2 permit projects", type: :request do
 
       double(
         "PermitProjectSearch",
-        results: results,
+        to_a: results,
         total_pages: 1,
         total_count: results.size,
         current_page: 1,

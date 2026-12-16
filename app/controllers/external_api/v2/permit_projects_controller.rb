@@ -10,7 +10,7 @@ class ExternalApi::V2::PermitProjectsController < ExternalApi::ApplicationContro
   def index
     perform_permit_project_search
 
-    render_success @permit_project_search.results,
+    render_success @permit_project_search.to_a,
                    nil,
                    {
                      meta: page_meta(@permit_project_search),

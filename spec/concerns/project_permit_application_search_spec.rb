@@ -67,7 +67,7 @@ RSpec.describe Api::Concerns::Search::ProjectPermitApplications,
     ids =
       controller
         .instance_variable_get(:@permit_application_search)
-        .results
+        .to_a
         .map(&:id)
     expect(ids).to match_array([p1_draft.id, p2_sub.id, p3_resub.id])
   end
@@ -94,7 +94,7 @@ RSpec.describe Api::Concerns::Search::ProjectPermitApplications,
     ids =
       controller
         .instance_variable_get(:@permit_application_search)
-        .results
+        .to_a
         .map(&:id)
     expect(ids).to match_array([p1_draft.id])
   end
@@ -107,7 +107,7 @@ RSpec.describe Api::Concerns::Search::ProjectPermitApplications,
     ids =
       controller
         .instance_variable_get(:@permit_application_search)
-        .results
+        .to_a
         .map(&:id)
     expect(ids).to be_empty
   end
@@ -118,7 +118,7 @@ RSpec.describe Api::Concerns::Search::ProjectPermitApplications,
     ids =
       controller
         .instance_variable_get(:@permit_application_search)
-        .results
+        .to_a
         .map(&:id)
     expect(ids).to match_array([p1_draft.id, p2_sub.id, p3_resub.id])
   end
@@ -132,7 +132,7 @@ RSpec.describe Api::Concerns::Search::ProjectPermitApplications,
     ids =
       controller
         .instance_variable_get(:@permit_application_search)
-        .results
+        .to_a
         .map(&:id)
     expect(ids).to be_empty
   end

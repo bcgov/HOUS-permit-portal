@@ -1,4 +1,4 @@
-import { Box, Center } from "@chakra-ui/react"
+import { Box } from "@chakra-ui/react"
 import { observer } from "mobx-react-lite"
 import React, { lazy, Suspense, useEffect } from "react"
 import { useTranslation } from "react-i18next"
@@ -59,6 +59,11 @@ const HelpVideoScreen = lazy(() =>
 const StandardizationPreviewScreen = lazy(() =>
   import("../landing/standardization-preview-screen").then((module) => ({
     default: module.StandardizationPreviewScreen,
+  }))
+)
+const PermitApplicationInfoScreen = lazy(() =>
+  import("../requirement-template/screens/permit-application-info-screen").then((module) => ({
+    default: module.PermitApplicationInfoScreen,
   }))
 )
 
@@ -291,6 +296,11 @@ const JurisdictionDigitalPermitSettingsScreen = lazy(() =>
     default: module.JurisdictionDigitalPermitSettingsScreen,
   }))
 )
+const JurisdictionPermitApplicationInfoEditScreen = lazy(() =>
+  import("../requirement-template/screens/permit-application-info-screen").then((module) => ({
+    default: module.JurisdictionPermitApplicationInfoEditScreen,
+  }))
+)
 const JurisdictionApiMappingsSetupIndexScreen = lazy(() =>
   import("../requirement-template/screens/jurisdiction-api-mappings-setup-index-screen").then((module) => ({
     default: module.JurisdictionApiMappingsSetupIndexScreen,
@@ -492,9 +502,8 @@ const RedirectScreen = lazy(() =>
 const Footer = lazy(() => import("../../shared/base/footer").then((module) => ({ default: module.Footer })))
 
 export const Navigation = observer(() => {
-  const { sessionStore, siteConfigurationStore, subscribeToUserChannel } = useMst()
+  const { sessionStore, subscribeToUserChannel } = useMst()
   const { isLoggingOut } = sessionStore
-  const { displaySitewideMessage, sitewideMessage } = siteConfigurationStore
   const { validateToken, isValidating } = sessionStore
   const { t } = useTranslation()
 
@@ -514,11 +523,6 @@ export const Navigation = observer(() => {
           <FlashMessage />
         </Box>
       </Box>
-      {displaySitewideMessage && (
-        <Center h={16} bg="theme.yellowLight" zIndex={1500}>
-          {sitewideMessage}
-        </Center>
-      )}
       <NavBar />
       <QaToolsPopout />
 
@@ -737,6 +741,10 @@ const AppRoutes = observer(() => {
       <Route
         path="/digital-building-permits/:templateVersionId/edit"
         element={<JurisdictionEditDigitalPermitScreen />}
+      />
+      <Route
+        path="/digital-building-permits/:templateVersionId/application-info/edit"
+        element={<JurisdictionPermitApplicationInfoEditScreen />}
       />
       <Route
         path="/digital-building-permits/:templateVersionId/settings"
@@ -990,6 +998,7 @@ const AppRoutes = observer(() => {
         <Route path="/videos/:videoId" element={<HelpVideoScreen />} />
         <Route path="/info-documents" element={<InfoDocumentsIndexScreen />} />
         <Route path="/standardization-preview" element={<StandardizationPreviewScreen />} />
+        <Route path="/permit-application-info/:requirementTemplateId" element={<PermitApplicationInfoScreen />} />
         <Route path="/template-versions/:templateVersionId/preview" element={<TemplateVersionPreviewScreen />} />
         <Route path="/project-readiness-tools" element={<ProjectReadinessToolsIndexScreen />} />
         <Route path="/privacy-policy" element={<PrivacyPolicyScreen />} />

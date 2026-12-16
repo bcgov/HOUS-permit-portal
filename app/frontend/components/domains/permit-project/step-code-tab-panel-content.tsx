@@ -31,11 +31,17 @@ export const StepCodeTabPanelContent = observer(() => {
                 {t("stepCode.index.createReportTitle")}
               </Heading>
               <Text mb={3}>
-                {t("stepCode.index.createReportDescriptionPrefix")} {t("stepCode.index.documentsLabel")}
-                {/* <Link as={RouterLink} to="/documents" color="text.link" textDecoration="underline">
-                  {t("stepCode.index.documentsLabel")}
-                </Link> */}
-                .
+                {t("stepCode.index.createReportDescription")}
+                <Link
+                  as={RouterLink}
+                  to="/project-readiness-tools/create-a-step-codes-compliance-report"
+                  color="text.link"
+                  textDecoration="underline"
+                  display="block"
+                  mt={2}
+                >
+                  {t("stepCode.index.learnMoreLink")}
+                </Link>
               </Text>
               <RouterLinkButton
                 rightIcon={<CaretRight />}
@@ -48,16 +54,17 @@ export const StepCodeTabPanelContent = observer(() => {
                 {t("stepCode.index.lookupTitle")}
               </Heading>
               <Text mt={1}>
-                {t("stepCode.index.lookupDescriptionPrefix")}{" "}
+                {t("stepCode.index.lookupDescriptionPrefix")}
                 <Link
                   as={RouterLink}
                   to="/project-readiness-tools/look-up-step-codes-requirements"
                   color="text.link"
                   textDecoration="underline"
+                  display="block"
+                  mt={2}
                 >
                   {t("stepCode.index.lookupDescriptionLinkLabel")}
                 </Link>
-                .
               </Text>
             </Box>
           </Box>

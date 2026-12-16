@@ -6,8 +6,8 @@ require "sidekiq/redis_client_adapter"
 require_relative "../../lib/redis_sentinel_configuration"
 
 RSpec.describe RedisSentinelConfiguration do
-  let(:service) { "redis-ha-headless.invalid" }
-  let(:hostnames) { ["redis-ha-node-0.#{service}"] }
+  let(:service) { "redis-v8-headless.invalid" }
+  let(:hostnames) { ["redis-v8-0.#{service}"] }
   let(:sentinel_env) { { "REDIS_SENTINEL_HEADLESS" => service } }
   let(:dns) { instance_double(Resolv::DNS) }
   let(:records) do
@@ -25,12 +25,24 @@ RSpec.describe RedisSentinelConfiguration do
     stub_const("RedisSentinelConfiguration::ENV", sentinel_env)
     allow(Resolv::DNS).to receive(:open).and_yield(dns)
     allow(dns).to receive(:getresources).with(
-      "_tcp-sentinel._tcp.#{service}",
+      "_sentinel._tcp.#{service}",
       Resolv::DNS::Resource::IN::SRV
     ).and_return(records)
   end
 
-  it "discovers a single pod's hostname and uses the default Sentinel port" do
+  it "discovers a CloudPirates pod with the default SRV name and port" do
+    expect(described_class.sentinels).to eq(
+      [{ host: hostnames.first, port: 26_379 }]
+    )
+  end
+
+  it "discovers Bitnami Sentinel pods using the port name override" do
+    sentinel_env["REDIS_SENTINEL_SERVICE_PORT_NAME"] = "tcp-sentinel"
+    expect(dns).to receive(:getresources).with(
+      "_tcp-sentinel._tcp.#{service}",
+      Resolv::DNS::Resource::IN::SRV
+    ).and_return(records)
+
     expect(described_class.sentinels).to eq(
       [{ host: hostnames.first, port: 26_379 }]
     )
@@ -49,7 +61,7 @@ RSpec.describe RedisSentinelConfiguration do
 
     expect { described_class.sentinels }.to raise_error(
       ArgumentError,
-      "No Redis Sentinel SRV records found for _tcp-sentinel._tcp.#{service}"
+      "No Redis Sentinel SRV records found for _sentinel._tcp.#{service}"
     )
   end
 
@@ -60,7 +72,7 @@ RSpec.describe RedisSentinelConfiguration do
   end
 
   context "with multiple Sentinel pods" do
-    let(:hostnames) { (0..2).map { |i| "redis-ha-node-#{i}.#{service}" } }
+    let(:hostnames) { (0..2).map { |i| "redis-v8-#{i}.#{service}" } }
 
     it "keeps a separate hostname entry for each pod" do
       expect(described_class.sentinels).to eq(

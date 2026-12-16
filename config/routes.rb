@@ -98,6 +98,11 @@ Rails.application.routes.draw do
       post "jurisdiction_availabilities",
            on: :member,
            to: "requirement_templates#update_jurisdiction_availabilities"
+
+      resource :explainer, only: %i[show update]
+      resources :jurisdiction_explainers,
+                only: %i[show update],
+                param: :jurisdiction_id
     end
 
     # Draft version-specific endpoints (feedback and previews)
@@ -537,6 +542,7 @@ Rails.application.routes.draw do
       to: "home#index",
       format: false,
       constraints: ->(req) do
-        !req.path.include?("/rails") && !req.path.start_with?("/public")
+        !req.path.include?("/rails") &&
+          !req.path.start_with?("/public", "/vite/assets/")
       end
 end

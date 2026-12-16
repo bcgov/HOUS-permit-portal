@@ -9,7 +9,7 @@ class Api::RequirementQuestionsController < Api::ApplicationController
   def index
     perform_search
 
-    render_success @search.results,
+    render_success @search.to_a,
                    nil,
                    {
                      meta: page_meta(@search),

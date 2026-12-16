@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# The bootstrap setting is valid only for the first formation of an empty cluster.
+set -euo pipefail
+
+chart_dir=$(cd "$(dirname "$0")/.." && pwd)
+namespace=${1:?usage: deploy NAMESPACE dev|test|prod}
+stage=${2:?usage: deploy NAMESPACE dev|test|prod}
+case "$stage" in
+  dev|test|prod) ;;
+  *) echo "Expected dev, test or prod" >&2; exit 2 ;;
+esac
+if [[ "$namespace" != *-"$stage" ]]; then
+  echo "Namespace and values environment differ" >&2
+  exit 2
+fi
+
+release=elasticsearch-v9
+args=("$release" "$chart_dir" -n "$namespace" -f "$chart_dir/values-$stage.yaml" --wait --timeout 15m)
+existing=$(helm list -n "$namespace" --all --filter "^$release$" -q)
+if [[ -z "$existing" ]]; then
+  claims=$(oc -n "$namespace" get pvc -o name)
+  if grep -Eq "/[^/]*-${release}-(master|data)-[0-9]+$" <<< "$claims"; then
+    echo "Existing Elasticsearch 9 claims found. Check cluster identity before reinstalling." >&2
+    exit 1
+  fi
+  helm install "${args[@]}"
+else
+  # A timed-out first install still needs its original bootstrap configuration
+  # until the nodes are ready. A retry must not remove it from an empty cluster.
+  manifest=$(helm get manifest "$release" -n "$namespace")
+  if grep -Fq 'name: cluster.initial_master_nodes' <<< "$manifest"; then
+    for role in master data; do
+      oc -n "$namespace" rollout status "statefulset/$release-$role" --timeout=15m
+    done
+  fi
+fi
+helm upgrade "${args[@]}" --reset-values --post-renderer "$chart_dir/scripts/remove-bootstrap"

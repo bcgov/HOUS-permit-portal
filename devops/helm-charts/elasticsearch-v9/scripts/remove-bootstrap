@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+require "yaml"
+
+documents = YAML.load_stream($stdin.read).compact
+masters = documents.select do |object|
+  object["kind"] == "StatefulSet" && object.dig("metadata", "name") == "elasticsearch-v9-master"
+end
+abort "Expected one Elasticsearch master StatefulSet" unless masters.size == 1
+containers = masters.first.fetch("spec").fetch("template").fetch("spec").fetch("containers")
+server = containers.find { |container| container.fetch("name") == "elasticsearch" }
+server.fetch("env").reject! { |entry| entry.fetch("name") == "cluster.initial_master_nodes" }
+print YAML.dump_stream(*documents)

@@ -18,7 +18,7 @@ class Api::RequirementTemplatesController < Api::ApplicationController
 
   def index
     perform_search
-    authorized_results = apply_search_authorization(@search.results)
+    authorized_results = apply_search_authorization(@search.to_a)
     render_success authorized_results,
                    nil,
                    {

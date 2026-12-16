@@ -6,7 +6,7 @@ class ExternalApi::PermitApplicationsController < ExternalApi::ApplicationContro
 
   def index
     perform_permit_application_search
-    render_success @permit_application_search.results,
+    render_success @permit_application_search.to_a,
                    nil,
                    {
                      meta: page_meta(@permit_application_search),

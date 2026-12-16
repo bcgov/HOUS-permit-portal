@@ -316,7 +316,8 @@ export const StepCodeStoreModel = types
         return { ok: true, data: response.data.data }
       } else {
         console.error("Failed to create/find Part 9 Step Code:", response.problem, response.data)
-        return { ok: false, error: response.data?.errors || response.problem }
+        const serverMessage = response.data?.meta?.message?.message
+        return { ok: false, error: response.data?.errors || serverMessage || response.problem }
       }
     }),
     fetchPart3StepCode: flow(function* (id: string) {

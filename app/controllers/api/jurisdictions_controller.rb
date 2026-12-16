@@ -30,7 +30,7 @@ class Api::JurisdictionsController < Api::ApplicationController
     perform_search(
       allow_admin_fields: current_user && current_user.super_admin?
     )
-    authorized_results = apply_search_authorization(@search.results)
+    authorized_results = apply_search_authorization(@search.to_a)
     render_success authorized_results,
                    nil,
                    {
@@ -181,10 +181,7 @@ class Api::JurisdictionsController < Api::ApplicationController
     authorize @jurisdiction
     perform_user_search
     authorized_results =
-      apply_search_authorization(
-        @user_search.results,
-        "search_jurisdiction_users"
-      )
+      apply_search_authorization(@user_search.to_a, "search_jurisdiction_users")
     preload_jurisdiction_memberships(authorized_results)
     render_success authorized_results,
                    nil,
@@ -263,7 +260,7 @@ class Api::JurisdictionsController < Api::ApplicationController
     filters = { where: filters, match: :word_start }
 
     search = Jurisdiction.search(name || "*", **filters)
-    options = search.results.map { |j| { label: j.qualified_name, value: j } }
+    options = search.map { |j| { label: j.qualified_name, value: j } }
     render_success options, nil, { blueprint: JurisdictionOptionBlueprint }
   end
 

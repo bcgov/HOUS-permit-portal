@@ -41,13 +41,12 @@ export const TemplateVersionActionsMenu = observer(function TemplateVersionActio
   const requirementTemplateId = templateVersion.requirementTemplateId
 
   const handleDiscardDraft = async (closeModal: () => void) => {
-    if (!requirementTemplateId) return
     setIsDiscardingDraft(true)
     try {
       const updated = await requirementTemplateStore.discardDraft(templateVersion.id)
       if (updated) {
         closeModal()
-        navigate(`/requirement-templates/${requirementTemplateId}/edit`)
+        navigate("/requirement-templates")
       }
     } finally {
       setIsDiscardingDraft(false)

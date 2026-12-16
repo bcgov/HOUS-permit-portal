@@ -9,7 +9,7 @@ class Api::PreChecksController < Api::ApplicationController
     perform_pre_check_search
     unviewed_sandbox_id =
       current_user.super_admin? ? :unscoped : current_sandbox&.id
-    render_success @pre_check_search.results,
+    render_success @pre_check_search.to_a,
                    nil,
                    {
                      meta:

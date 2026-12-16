@@ -22,6 +22,8 @@ class RequirementTemplate < ApplicationRecord
            dependent: :destroy
   has_many :requirement_blocks, through: :requirement_template_sections
   has_many :requirements, through: :requirement_blocks
+  has_one :explainer, dependent: :destroy
+  has_many :jurisdiction_explainers, dependent: :destroy
   has_many :template_versions,
            -> { order(version_date: :desc) },
            dependent: :destroy
@@ -40,6 +42,7 @@ class RequirementTemplate < ApplicationRecord
            end,
            class_name: "TemplateVersion"
   has_many :jurisdiction_requirement_templates, dependent: :destroy
+  has_many :explainer_related_templates, dependent: :destroy
   has_many :enabled_jurisdictions,
            through: :jurisdiction_requirement_templates,
            source: :jurisdiction
@@ -77,6 +80,8 @@ class RequirementTemplate < ApplicationRecord
         end
 
   after_commit :refresh_search_index, if: :saved_change_to_discarded_at
+  after_commit :clear_published_template_version_ids_cache,
+               if: :saved_change_to_discarded_at
 
   include Discard::Model
 
@@ -552,6 +557,10 @@ class RequirementTemplate < ApplicationRecord
 
   def refresh_search_index
     RequirementTemplate.search_index.refresh
+  end
+
+  def clear_published_template_version_ids_cache
+    TemplateVersion.clear_published_ids_cache
   end
 
   def validate_nickname_uniqueness

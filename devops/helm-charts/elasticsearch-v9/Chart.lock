@@ -1,0 +1,6 @@
+dependencies:
+- name: elasticsearch
+  repository: https://repo.helmforge.dev
+  version: 2.1.1
+digest: sha256:2c44c1c0518c095fbc8bc5eaa3770755c15d51a5341843c7ceee29f7ccf19a44
+generated: "2026-11-23T11:54:47.834075-07:00"

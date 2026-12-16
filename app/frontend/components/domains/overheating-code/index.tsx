@@ -16,9 +16,7 @@ export const OverheatingCodeForm = observer(function OverheatingCodeForm() {
   const navigate = useNavigate()
   const {
     overheatingCodeStore: { createOverheatingCode },
-    siteConfigurationStore,
   } = useMst()
-  const { displaySitewideMessage } = siteConfigurationStore
   const { currentOverheatingCode } = useOverheatingCode()
 
   // Create overheating code if this is /new route
@@ -81,7 +79,7 @@ export const OverheatingCodeForm = observer(function OverheatingCodeForm() {
               overflow="auto"
               top={0}
               px={{ base: 0, xl: 20 }}
-              py={displaySitewideMessage ? 24 : 10}
+              py={10}
               id="overheatingCodeScroll"
             >
               <Flex direction="column" flex={1} px={6} py={3}>

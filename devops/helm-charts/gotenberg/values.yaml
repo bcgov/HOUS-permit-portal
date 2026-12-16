@@ -3,7 +3,7 @@ replicaCount: 1
 
 image:
   repository: gotenberg/gotenberg
-  tag: "8.38.1"
+  tag: "9.10.2"
   pullPolicy: IfNotPresent
 
 resources:

@@ -44,6 +44,37 @@ RSpec.describe Jurisdiction, type: :model do
           [template_version_published.id, template_version_deprecated.id]
         )
       end
+
+      it "does not create mappings for versions on a discarded requirement template" do
+        discarded_template = create(:requirement_template)
+        discarded_published =
+          create(
+            :template_version,
+            status: "published",
+            requirement_template: discarded_template
+          )
+        discarded_scheduled =
+          create(
+            :template_version,
+            status: "scheduled",
+            requirement_template: discarded_template
+          )
+        discarded_deprecated =
+          create(
+            :template_version,
+            status: "deprecated",
+            deprecation_reason: "new_publish",
+            requirement_template: discarded_template
+          )
+        discarded_template.discard!
+
+        enabled = create(:sub_district, external_api_state: "j_on")
+
+        mapped_ids = enabled.integration_mappings.pluck(:template_version_id)
+        expect(mapped_ids).not_to include(discarded_published.id)
+        expect(mapped_ids).not_to include(discarded_scheduled.id)
+        expect(mapped_ids).not_to include(discarded_deprecated.id)
+      end
     end
 
     context "when external_api_enabled is false" do
@@ -480,6 +511,65 @@ RSpec.describe Jurisdiction, type: :model do
           jurisdiction.reload.part_3_step_requirements_updated_at
         ).to be_within(1.second).of(step.reload.updated_at)
       end
+    end
+  end
+
+  describe "#unviewed_permit_applications" do
+    it "returns live newly submitted and resubmitted applications, longest with us first" do
+      jurisdiction = create(:sub_district)
+      sandbox = jurisdiction.sandboxes.published.first
+
+      older =
+        create(:permit_application, :resubmitted, jurisdiction: jurisdiction)
+      older.update_columns(
+        created_at: 10.days.ago,
+        queue_time_seconds: 3.days.to_i,
+        queue_clock_started_at: nil
+      )
+
+      opened =
+        create(
+          :permit_application,
+          :newly_submitted,
+          jurisdiction: jurisdiction
+        )
+      opened.update_columns(
+        created_at: 2.days.ago,
+        queue_time_seconds: 20.days.to_i,
+        queue_clock_started_at: nil
+      )
+      opened
+        .submission_versions
+        .order(:created_at)
+        .last
+        .update!(viewed_at: Time.current)
+
+      create(
+        :permit_application,
+        :newly_submitted,
+        jurisdiction: jurisdiction,
+        sandbox: sandbox
+      )
+
+      %i[
+        in_review
+        approved
+        issued
+        withdrawn
+        revisions_requested
+      ].each do |status|
+        application =
+          create(
+            :permit_application,
+            :newly_submitted,
+            jurisdiction: jurisdiction
+          )
+        application.update_column(:status, PermitApplication.statuses[status])
+      end
+
+      expect(jurisdiction.unviewed_permit_applications.map(&:id)).to eq(
+        [opened.id, older.id]
+      )
     end
   end
 

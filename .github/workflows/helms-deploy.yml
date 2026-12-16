@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       component:
-        description: 'Component to deploy (app, ha-redis, cruha-postgres-crunchydb, ha-elasticsearch, consigno-verifio-notarius-server, anycable-go, clamav, gotenberg)'
+        description: 'Component to deploy (app, redis-v8, cruha-postgres-crunchydb, elasticsearch-v9, consigno-verifio-notarius-server, anycable-go, clamav, gotenberg)'
         required: true
       environment:
         description: 'Environment to deploy (dev, test, prod)'
@@ -30,16 +30,19 @@ jobs:
       uses: actions/checkout@v7
 
     - name: Check if user is authorized
+      env:
+        AUTHORIZED_USERS: ${{ vars.AUTHORIZED_USERS }}
       run: |
-        AUTHORIZED_USERS="${{ secrets.AUTHORIZED_USERS }}"
-        CURRENT_USER="${{ github.actor }}"
+        if [[ -z "$AUTHORIZED_USERS" ]]; then
+          echo "::error::The AUTHORIZED_USERS repository variable is missing or empty."
+          exit 1
+        fi
 
-        # Check if CURRENT_USER is in AUTHORIZED_USERS
-        if [[ ",$AUTHORIZED_USERS," != *",$CURRENT_USER,"* ]]; then
-          echo "❌ Error: $CURRENT_USER is not authorized to trigger this deployment."
+        if [[ ",$AUTHORIZED_USERS," != *",$GITHUB_ACTOR,"* ]]; then
+          echo "❌ Error: $GITHUB_ACTOR is not authorized to trigger this deployment."
           exit 1
         else
-          echo "✅ Authorized user: $CURRENT_USER"
+          echo "✅ Authorized user: $GITHUB_ACTOR"
         fi
 
     - name: Install OpenShift CLI (oc)
@@ -90,9 +93,9 @@ jobs:
         # Hardcoded fallback release names per component
         case "$COMPONENT" in
           app)              DEFAULT_RELEASE_NAME="hous-permit-portal" ;;
-          ha-redis)            DEFAULT_RELEASE_NAME="ha-redis" ;;
+          redis-v8)            DEFAULT_RELEASE_NAME="redis-v8" ;;
           ha-postgres-crunchydb)    DEFAULT_RELEASE_NAME="ha-postgres-crunchydb" ;;
-          ha-elasticsearch)    DEFAULT_RELEASE_NAME="ha-elasticsearch" ;;
+          elasticsearch-v9)    DEFAULT_RELEASE_NAME="elasticsearch-v9" ;;
           consigno-verifio-notarius-server)         DEFAULT_RELEASE_NAME="consigno-server-automation" ;;
           anycable-go)         DEFAULT_RELEASE_NAME="anycable-go" ;;
           clamav)           DEFAULT_RELEASE_NAME="clamav" ;;
@@ -127,6 +130,15 @@ jobs:
           exit 1
         fi
 
+        if [ "$COMPONENT" = "elasticsearch-v9" ]; then
+          if [ "$RELEASE_NAME" != "elasticsearch-v9" ]; then
+            echo "The Elasticsearch Service and StatefulSets use the fixed name elasticsearch-v9."
+            exit 1
+          fi
+          "$CHART_DIR/scripts/deploy" "$NAMESPACE" "$ENVIRONMENT"
+          exit 0
+        fi
+
         echo "Checking current Helm release version..."
         CURRENT_RELEASE=$(helm list --namespace "$NAMESPACE" --filter "^$RELEASE_NAME$" -o json)
 
@@ -139,6 +151,9 @@ jobs:
 
         echo "Deploying $RELEASE_NAME to namespace $NAMESPACE"
         DEPLOY_ARGS=()
+        if [ "$COMPONENT" = "redis-v8" ]; then
+          DEPLOY_ARGS+=(--wait --timeout 10m)
+        fi
         if [ "$COMPONENT" = "gotenberg" ]; then
           DEPLOY_ARGS+=(--wait --atomic --timeout 5m)
         fi

@@ -1,0 +1,10 @@
+elasticsearch:
+  image:
+    repository: image-registry.openshift-image-registry.svc:5000/bb18ab-prod/elasticsearch
+  clusterProfile: production-ha
+  master:
+    replicaCount: 3
+  data:
+    replicaCount: 3
+    persistence:
+      size: 4Gi

@@ -1,7 +1,6 @@
 import { Box, Button, IconButton } from "@chakra-ui/react"
 import { css } from "@emotion/react"
 import Pagination, { PaginationProps } from "rc-pagination"
-import "rc-pagination/assets/index.css"
 
 import { CaretLeft, CaretRight } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"

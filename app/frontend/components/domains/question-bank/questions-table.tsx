@@ -82,6 +82,7 @@ export const QuestionsTable = observer(function QuestionsTable({
       <SearchGrid
         gridRowClassName={ROW_CLASS_NAME}
         templateColumns="repeat(6, 1fr)"
+        autoRows={isPicker ? "max-content" : undefined}
         pos={"relative"}
         borderRadius={isPicker ? 0 : undefined}
         border={isPicker ? "none" : undefined}
