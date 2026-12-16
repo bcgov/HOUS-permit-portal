@@ -22,9 +22,15 @@ jobs:
 
     steps:
       - name: Check if user is authorized
+        env:
+          AUTHORIZED_USERS: ${{ vars.AUTHORIZED_USERS }}
         run: |
-          AUTHORIZED_USERS="${{ secrets.AUTHORIZED_USERS }}"
-          if [[ ! ",$AUTHORIZED_USERS," =~ ",${{ github.actor }}," ]]; then
+          if [[ -z "$AUTHORIZED_USERS" ]]; then
+            echo "::error::The AUTHORIZED_USERS repository variable is missing or empty."
+            exit 1
+          fi
+
+          if [[ ",$AUTHORIZED_USERS," != *",$GITHUB_ACTOR,"* ]]; then
             echo "Error: ${GITHUB_ACTOR} is not authorized to trigger this workflow"
             exit 1
           fi

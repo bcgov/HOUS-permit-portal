@@ -30,16 +30,19 @@ jobs:
       uses: actions/checkout@v7
 
     - name: Check if user is authorized
+      env:
+        AUTHORIZED_USERS: ${{ vars.AUTHORIZED_USERS }}
       run: |
-        AUTHORIZED_USERS="${{ secrets.AUTHORIZED_USERS }}"
-        CURRENT_USER="${{ github.actor }}"
+        if [[ -z "$AUTHORIZED_USERS" ]]; then
+          echo "::error::The AUTHORIZED_USERS repository variable is missing or empty."
+          exit 1
+        fi
 
-        # Check if CURRENT_USER is in AUTHORIZED_USERS
-        if [[ ",$AUTHORIZED_USERS," != *",$CURRENT_USER,"* ]]; then
-          echo "❌ Error: $CURRENT_USER is not authorized to trigger this deployment."
+        if [[ ",$AUTHORIZED_USERS," != *",$GITHUB_ACTOR,"* ]]; then
+          echo "❌ Error: $GITHUB_ACTOR is not authorized to trigger this deployment."
           exit 1
         else
-          echo "✅ Authorized user: $CURRENT_USER"
+          echo "✅ Authorized user: $GITHUB_ACTOR"
         fi
 
     - name: Install OpenShift CLI (oc)
