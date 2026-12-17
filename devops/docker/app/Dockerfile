@@ -76,6 +76,12 @@ RUN --mount=type=secret,id=sentry_auth_token \
 # Copy the installed gems and built application into the patched runtime base.
 # Keep report source files: the renderer checks their digest at runtime.
 FROM base AS runtime
+
+# BC Object Storage uses the SwissSign 2022 TLS root. Remove once Debian includes it.
+# Source: https://www.swisssign.com/en/support/ca-prod.html
+COPY devops/docker/app/certs/swisssign-rsa-tls-root-ca-2022-1.crt /usr/local/share/ca-certificates/
+RUN update-ca-certificates
+
 ARG SENTRY_RELEASE
 ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 COPY --from=build /usr/local/bundle /usr/local/bundle
