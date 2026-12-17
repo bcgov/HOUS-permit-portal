@@ -359,7 +359,6 @@ export const ReviewPermitApplicationScreen = observer(() => {
                   bg="white"
                   color="text.primary"
                   borderColor="white"
-                  fontWeight="bold"
                   flexShrink={0}
                   ml={4}
                   _hover={{ bg: "white", color: "text.primary" }}
