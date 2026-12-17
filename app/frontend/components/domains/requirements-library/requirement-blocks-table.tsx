@@ -72,6 +72,8 @@ export const RequirementBlocksTable = observer(function RequirementBlocksTable({
 
   useSearch(searchModel as ISearch, isNested ? [] : [showArchived], { nested: isNested })
 
+  const fillsParent = containerProps.flex != null || containerProps.h != null || containerProps.minH != null
+
   return (
     <VStack as={"article"} spacing={5} {...containerProps}>
       <SearchGrid
@@ -79,6 +81,8 @@ export const RequirementBlocksTable = observer(function RequirementBlocksTable({
         pos={"relative"}
         searchModel={searchModel as ISearch}
         searchLabel={t("requirementsLibrary.index.searchLabel")}
+        flex={fillsParent ? 1 : undefined}
+        minH={fillsParent ? 0 : undefined}
         sx={{
           "[role='row']:not(:last-child) > [role='cell']": { borderBottom: "none" },
         }}
@@ -130,7 +134,7 @@ export const RequirementBlocksTable = observer(function RequirementBlocksTable({
           })
         )}
       </SearchGrid>
-      <Flex w={"full"} justifyContent={"space-between"}>
+      <Flex w={"full"} justifyContent={"space-between"} flexShrink={0}>
         <PerPageSelect
           handleCountPerPageChange={handleCountPerPageChange}
           countPerPage={countPerPage}

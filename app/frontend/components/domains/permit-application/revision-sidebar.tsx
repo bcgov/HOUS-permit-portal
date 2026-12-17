@@ -199,7 +199,6 @@ export const RevisionSideBar = observer(
           bg: "white",
           color: "text.primary",
           borderColor: "white",
-          fontWeight: "bold",
           _hover: { bg: "white", color: "text.primary" },
           _disabled: {
             bg: "whiteAlpha.400",

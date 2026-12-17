@@ -192,6 +192,10 @@ export function SingleLineFilterBar({ leading, items, trailing }: IProps) {
             gap={3}
             wrap="nowrap"
             overflow="hidden"
+            // The focus ring is a 3px outer shadow. Padding keeps it inside the
+            // clip; the negative margin leaves the row the same size.
+            p="1"
+            m="-1"
           >
             {visibleItems.map(renderItem)}
           </Flex>
