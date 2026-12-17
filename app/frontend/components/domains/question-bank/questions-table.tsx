@@ -78,14 +78,15 @@ export const QuestionsTable = observer(function QuestionsTable({
   }
 
   return (
-    <VStack as={"article"} spacing={isPicker ? 0 : 5} align="stretch" {...containerProps}>
+    <VStack as={"article"} spacing={5} align="stretch" {...containerProps}>
       <SearchGrid
         gridRowClassName={ROW_CLASS_NAME}
         templateColumns="repeat(6, 1fr)"
         autoRows={isPicker ? "max-content" : undefined}
         pos={"relative"}
-        borderRadius={isPicker ? 0 : undefined}
-        border={isPicker ? "none" : undefined}
+        border={isPicker ? "1px solid" : undefined}
+        borderColor={isPicker ? "border.light" : undefined}
+        borderRadius={isPicker ? "sm" : undefined}
         alignContent="start"
         searchModel={searchModel as ISearch}
         searchLabel={t("questionBank.index.searchLabel")}
@@ -213,15 +214,7 @@ export const QuestionsTable = observer(function QuestionsTable({
           })
         )}
       </SearchGrid>
-      <Flex
-        w={"full"}
-        justifyContent={"space-between"}
-        shrink={0}
-        px={isPicker ? 6 : 0}
-        py={isPicker ? 4 : 0}
-        borderTop={isPicker ? "1px solid" : undefined}
-        borderColor={isPicker ? "border.light" : undefined}
-      >
+      <Flex w={"full"} justifyContent={"space-between"} shrink={0}>
         <PerPageSelect
           handleCountPerPageChange={handleCountPerPageChange}
           countPerPage={countPerPage}
