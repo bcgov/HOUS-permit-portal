@@ -6284,6 +6284,10 @@ Thank you,
                 description:
                   "Downloadable summaries about Building Permit Hub functionality, adoption, service costs, and upcoming plans",
               },
+              compareAccessLevels: {
+                label: "Project access levels",
+                description: "See what people can view and do with Limited, Expanded, and Full access",
+              },
               standardPermitApplicationMaterials: {
                 label: "Standard permit application materials",
                 description: "Review and provide feedback on permit application materials under development",
