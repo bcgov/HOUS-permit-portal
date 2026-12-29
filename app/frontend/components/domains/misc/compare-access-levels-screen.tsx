@@ -10,7 +10,10 @@ type TMark = "yes" | "no" | "conditional"
 const COLUMNS = [EProjectAccess.limited, EProjectAccess.expanded, EProjectAccess.full] as const
 
 type TComparison = TTranslationResources["en"]["translation"]["compareAccessLevels"]
-type TComparisonRow = { action: keyof TComparison["actions"] } & Record<(typeof COLUMNS)[number], TMark>
+type TComparisonRow = {
+  action: keyof TComparison["actions"]
+  note?: keyof TComparison["actionNotes"]
+} & Record<(typeof COLUMNS)[number], TMark>
 
 const MARK_FROM_CODE: Record<string, TMark> = { y: "yes", n: "no", c: "conditional" }
 
@@ -23,8 +26,9 @@ const MARK_LABEL = {
 } as const
 
 // marks are Limited, Expanded, Full: y can, n cannot, c only with extra access
-const row = (action: TComparisonRow["action"], marks: string): TComparisonRow => ({
+const row = (action: TComparisonRow["action"], marks: string, note?: TComparisonRow["note"]): TComparisonRow => ({
   action,
+  note,
   limited: MARK_FROM_CODE[marks[0]],
   expanded: MARK_FROM_CODE[marks[1]],
   full: MARK_FROM_CODE[marks[2]],
@@ -103,6 +107,15 @@ const SECTIONS: { surface: keyof TComparison["surfaces"]; rows: TComparisonRow[]
   {
     surface: "activity",
     rows: [row("viewProjectActivity", "nyy")],
+  },
+  {
+    surface: "requestsAndTasks",
+    rows: [
+      row("viewRequestsFromLocalGovernment", "nyy", "viewRequestsFromLocalGovernment"),
+      row("respondToRequest", "cyy", "respondToRequest"),
+      row("assignRequestOrTask", "nyy"),
+      row("completeRequestOrMarkAddressed", "cyy", "completeRequestOrMarkAddressed"),
+    ],
   },
 ]
 
@@ -242,6 +255,11 @@ export const CompareAccessLevelsScreen = () => {
                       py={4}
                     >
                       {t(`compareAccessLevels.actions.${comparisonRow.action}`)}
+                      {comparisonRow.note && (
+                        <Text fontSize="sm" fontWeight="normal" color="text.secondary" pt="5px">
+                          {t(`compareAccessLevels.actionNotes.${comparisonRow.note}`)}
+                        </Text>
+                      )}
                     </Th>
                     {COLUMNS.map((access) => (
                       <Td key={access} textAlign="center" py={4}>
