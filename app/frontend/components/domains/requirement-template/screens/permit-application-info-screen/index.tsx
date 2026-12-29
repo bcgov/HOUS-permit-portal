@@ -354,18 +354,20 @@ export const PermitApplicationInfoScreen = observer(function PermitApplicationIn
                         </Text>
                       )}
                     </Box>
-                    <Link
-                      href={permitApplicationInfoPath(permit.id, jurisdiction?.id, addressParam)}
-                      isExternal
-                      color="text.link"
-                      display="inline-flex"
-                      alignItems="center"
-                      gap="2px"
-                      alignSelf="flex-end"
-                    >
-                      {t("requirementTemplate.explainer.publicPage.viewInformation")}
-                      <CaretRight size={20} />
-                    </Link>
+                    {permit.explainerPublished && (
+                      <Link
+                        href={permitApplicationInfoPath(permit.id, jurisdiction?.id, addressParam)}
+                        isExternal
+                        color="text.link"
+                        display="inline-flex"
+                        alignItems="center"
+                        gap="2px"
+                        alignSelf="flex-end"
+                      >
+                        {t("requirementTemplate.explainer.publicPage.viewInformation")}
+                        <CaretRight size={20} />
+                      </Link>
+                    )}
                   </Flex>
                 ))}
               </Grid>
