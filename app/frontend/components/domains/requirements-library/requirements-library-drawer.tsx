@@ -56,12 +56,18 @@ export const RequirementsLibraryDrawer = observer(function RequirementsLibraryDr
           display={"flex"}
           flexDir={"column"}
           maxW={"container.lg"}
-          h={"full"}
           overflow="hidden"
           p={8}
-          pt="calc(var(--app-navbar-offset) + var(--chakra-space-8))"
+          // Slide sets top/bottom inline, so style props lose. Keep the panel in the
+          // visible area under the nav instead of stretching past the viewport.
+          sx={{
+            top: "var(--app-navbar-offset) !important",
+            bottom: "auto !important",
+            height: "calc(100vh - var(--app-navbar-offset)) !important",
+            transition: "top var(--app-navbar-transition), height var(--app-navbar-transition)",
+          }}
         >
-          <DrawerCloseButton fontSize={"xs"} />
+          <DrawerCloseButton fontSize={"xs"} top={2} />
           {isOpen && (
             <RequirementBlocksTable
               searchModel={pickerSearch}
