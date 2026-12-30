@@ -8,6 +8,7 @@ import { usePermitApplication } from "../../../../hooks/resources/use-permit-app
 import { useMst } from "../../../../setup/root"
 import { belowNavBarInFlow } from "../../../../styles/nav-bar-offset"
 import { EFlashMessageStatus } from "../../../../types/enums"
+import { isUUID } from "../../../../utils/utility-functions"
 import { CustomMessageBox } from "../../../shared/base/custom-message-box"
 import { NotFoundScreen } from "../../../shared/base/not-found-screen"
 import { SharedSpinner } from "../../../shared/base/shared-spinner"
@@ -74,6 +75,8 @@ export const Part9StepCodeForm = observer(function Part9StepCodeForm() {
       </Center>
     )
   }
+
+  if (stepCodeId && !isUUID(stepCodeId)) return <NotFoundScreen />
 
   // Prevent viewing/editing archived Step Codes
   if (currentStepCode?.isDiscarded) return <NotFoundScreen />
