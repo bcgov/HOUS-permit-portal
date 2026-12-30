@@ -28,7 +28,7 @@ export const ReviewManagerHomeScreen = observer(({ ...rest }: IHomeScreenProps) 
             title={t("home.submissionsInboxTitle")}
             description={t("home.submissionsInboxDescription")}
             icon={<Tray size={24} />}
-            href={`jurisdictions/${jurisdiction.slug}/submission-inbox`}
+            href="/submission-inbox"
             linkText={t("ui.view")}
             markForSandbox={isSandboxActive}
           />
@@ -43,13 +43,13 @@ export const ReviewManagerHomeScreen = observer(({ ...rest }: IHomeScreenProps) 
             title={t("home.configurationManagement.title")}
             description={t("home.configurationManagement.reviewManagerDescription")}
             icon={<Gear size={24} />}
-            href={`jurisdictions/${jurisdiction.slug}/configuration-management`}
+            href="/configuration"
           />
           <HomeScreenBox
             title={t("home.userManagementTitle")}
             description={t("home.userManagementDescription")}
             icon={<Users size={24} />}
-            href={`jurisdictions/${jurisdiction.slug}/users`}
+            href="/configuration/users"
             disableForSandbox
           />
         </Flex>

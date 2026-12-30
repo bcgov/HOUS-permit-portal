@@ -20,13 +20,13 @@ export const TechnicalSupportHomeScreen = observer(({ ...rest }: IHomeScreenProp
       title: t("home.configurationManagement.title"),
       description: t("home.configurationManagement.reviewManagerDescription"),
       icon: <Pencil size={24} />,
-      href: `jurisdictions/${jurisdiction.slug}/configuration-management`,
+      href: "/configuration",
     },
     {
       title: t("home.configurationManagement.users.title"),
       description: t("home.configurationManagement.users.description"),
       icon: <Users size={24} />,
-      href: `jurisdictions/${jurisdiction.slug}/users`,
+      href: "/configuration/users",
     },
   ]
 

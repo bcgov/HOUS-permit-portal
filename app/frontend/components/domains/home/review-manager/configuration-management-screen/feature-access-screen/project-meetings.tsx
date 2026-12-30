@@ -86,11 +86,7 @@ export const ProjectMeetingsJurisdictionFeatureAccessScreen = observer(() => {
             </Text>
             <Link
               color="text.link"
-              onClick={() =>
-                navigate(
-                  `/jurisdictions/${currentJurisdiction.slug || currentJurisdiction.id}/configuration-management/resources?openAddResource=project_meeting_authorization`
-                )
-              }
+              onClick={() => navigate("/configuration/resources?openAddResource=project_meeting_authorization")}
             >
               {t(`${i18nPrefix}.projectMeetingsResourcesLink`)}
             </Link>

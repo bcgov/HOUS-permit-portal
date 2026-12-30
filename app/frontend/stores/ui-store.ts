@@ -13,6 +13,7 @@ export const UIStoreModel = types
     scrollToSelector: types.optional(types.string, ""),
   })
   .extend(withRootStore())
+  .volatile(() => ({ jurisdictionInfoDirty: false }))
   .views((self) => ({}))
   .actions((self) => ({
     showQueryParamFlash() {
@@ -36,6 +37,9 @@ export const UIStoreModel = types
   .actions((self) => ({
     setCurrentlySelectedJurisdictionId(id: string) {
       self.currentlySelectedJurisdictionId = id
+    },
+    setJurisdictionInfoDirty(dirty: boolean) {
+      self.jurisdictionInfoDirty = dirty
     },
     setScrollToSelector(selector: string) {
       self.scrollToSelector = selector

@@ -199,7 +199,7 @@ export const ReviewPermitApplicationScreen = observer(() => {
   const jurisdictionSlug = currentPermitApplication.jurisdiction?.slug
   const parentProjectPath =
     currentPermitApplication.projectId && jurisdictionSlug
-      ? `/jurisdictions/${jurisdictionSlug}/submission-inbox/projects/${currentPermitApplication.projectId}/overview`
+      ? `/submission-inbox/projects/${currentPermitApplication.projectId}/overview`
       : "/projects"
 
   const handleStartReview = async () => {

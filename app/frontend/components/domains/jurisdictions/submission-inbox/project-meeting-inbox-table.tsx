@@ -4,7 +4,7 @@ import { format } from "date-fns"
 import { observer } from "mobx-react-lite"
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { datefnsTableDateFormat, datefnsTableDateTimeFormat } from "../../../../constants"
 import { ISearch } from "../../../../lib/create-search-model"
 import { IProjectMeeting } from "../../../../models/project-meeting"
@@ -229,8 +229,7 @@ const ProjectMeetingInboxRow = observer(function ProjectMeetingInboxRow({
   hideProjectNumber?: boolean
 }) {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams()
-  const rowPath = getRowPath?.(projectMeeting) ?? `/jurisdictions/${jurisdictionId}/meetings/${projectMeeting.id}`
+  const rowPath = getRowPath?.(projectMeeting) ?? `/meetings/${projectMeeting.id}`
   const meetingTime = projectMeeting.confirmedDate
     ? format(projectMeeting.confirmedDate, datefnsTableDateTimeFormat)
     : t("permitProject.meetings.pendingTime")

@@ -22,7 +22,7 @@ export const SubmissionInboxMenuItem = observer(() => {
     <MenuLinkItem
       icon={<Tray size={20} />}
       label={t("site.breadcrumb.submissionInbox")}
-      to={`/jurisdictions/${jurisdiction?.slug}/submission-inbox`}
+      to="/submission-inbox"
       badge={count}
     />
   )

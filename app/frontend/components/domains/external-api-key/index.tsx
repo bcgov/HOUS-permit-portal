@@ -46,11 +46,10 @@ export const ExternalApiKeysIndexScreen = observer(function ExternalApiKeysIndex
   if (error) return <ErrorScreen error={error} />
   if (!currentUser || !currentJurisdiction) return <LoadingScreen />
 
-  const configurationManagementPath = `/jurisdictions/${currentJurisdiction.slug}/configuration-management`
   const handleBack = () => {
     // Check for a history entry; default is the initial location
     if (location.key === "default") {
-      navigate(configurationManagementPath)
+      navigate(currentUser.isSuperAdmin ? "/jurisdictions" : "/configuration")
     } else {
       navigate(-1)
     }

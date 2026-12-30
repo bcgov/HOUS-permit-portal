@@ -3,7 +3,7 @@ import { Buildings, Columns, FileText, ListDashes } from "@phosphor-icons/react"
 import { observer } from "mobx-react-lite"
 import React, { useCallback, useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { Link as RouterLink, useParams } from "react-router-dom"
+import { Link as RouterLink } from "react-router-dom"
 import { usePopStateModeSync } from "../../../../hooks/use-popstate-mode-sync"
 import { useSearch } from "../../../../hooks/use-search"
 import { IJurisdiction } from "../../../../models/jurisdiction"
@@ -39,7 +39,6 @@ export const SubmissionsTabPanelContent = observer(function SubmissionsTabPanelC
   currentJurisdiction,
 }: IProps) {
   const { t } = useTranslation()
-  const { jurisdictionId } = useParams()
   const { submissionInboxStore, sandboxStore, collaboratorStore } = useMst()
 
   const { viewMode, displayMode, setViewMode, setDisplayMode, permitProjectSearch, permitApplicationSearch } =
@@ -252,16 +251,14 @@ export const SubmissionsTabPanelContent = observer(function SubmissionsTabPanelC
                 title={t("submissionInbox.setupEmailNotificationsTitle")}
                 body={t("submissionInbox.setupEmailNotificationsBody")}
               />
-              {jurisdictionId && (
-                <Link
-                  as={RouterLink}
-                  fontSize="sm"
-                  color="text.link"
-                  to={`/jurisdictions/${jurisdictionId}/configuration-management/feature-access/submissions-inbox-setup`}
-                >
-                  {t("submissionInbox.setupEmailNotificationsLink")}
-                </Link>
-              )}
+              <Link
+                as={RouterLink}
+                fontSize="sm"
+                color="text.link"
+                to="/configuration/feature-access/submissions-inbox-setup"
+              >
+                {t("submissionInbox.setupEmailNotificationsLink")}
+              </Link>
             </>
           )}
 

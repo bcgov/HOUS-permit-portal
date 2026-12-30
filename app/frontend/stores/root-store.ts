@@ -176,6 +176,6 @@ export interface IRootStore extends IStateTreeNode {
   reportStore: IReportStore
   subscribeToUserChannel: () => void
   disconnectUserChannel: () => void
-  loadLocalPersistedData: () => void
+  loadLocalPersistedData: () => Promise<void>
   updatePath: (path: string) => void
 }

@@ -62,8 +62,11 @@ export const ExternalApiKeyModalSubRoute = observer(function ExternalApiKeyModal
   const { t } = useTranslation()
   const { externalApiKeyId } = useParams()
   const navigate = useNavigate()
-  const { jurisdictionStore } = useMst()
+  const { jurisdictionStore, userStore } = useMst()
   const { currentJurisdiction } = jurisdictionStore
+  const apiSettingsPath = userStore.currentUser?.isSuperAdmin
+    ? `/jurisdictions/${currentJurisdiction?.id}/api-settings`
+    : "/configuration/api-settings"
   const externalApiKey = currentJurisdiction?.getExternalApiKey(externalApiKeyId)
   const formMethods = useForm<IExternalApiKeyForm>({
     defaultValues: formFormDefaultValues(externalApiKey),
@@ -74,7 +77,7 @@ export const ExternalApiKeyModalSubRoute = observer(function ExternalApiKeyModal
   const [token, setToken] = useState("")
 
   const onClose = () => {
-    navigate(`/jurisdictions/${currentJurisdiction?.id}/api-settings`, { replace: true })
+    navigate(apiSettingsPath, { replace: true })
   }
 
   useEffect(() => {
@@ -95,9 +98,7 @@ export const ExternalApiKeyModalSubRoute = observer(function ExternalApiKeyModal
       : await currentJurisdiction.createExternalApiKey(data)
 
     if (updatedExternalApiKey) {
-      externalApiKey
-        ? onClose()
-        : navigate(`/jurisdictions/${currentJurisdiction?.id}/api-settings/${updatedExternalApiKey.id}/manage`)
+      externalApiKey ? onClose() : navigate(`${apiSettingsPath}/${updatedExternalApiKey.id}/manage`)
     }
   })
 
