@@ -195,6 +195,11 @@ export const NavBarMenu = observer(function NavBarMenu({}: INavBarMenuProps) {
           to="/info-documents"
           description={t("site.navMenu.about.infoDocuments.description")}
         />
+        <StaticLinkItem
+          label={t("site.navMenu.about.compareAccessLevels.label")}
+          to="/compare-access-levels"
+          description={t("site.navMenu.about.compareAccessLevels.description")}
+        />
       </MenuSection>
     </VStack>
   )
