@@ -21,6 +21,7 @@ import { fieldArrayCompatibleErrorMessage } from "./form-helpers"
 
 interface IEmailFormControlProps extends FormControlProps {
   validate?: boolean
+  validators?: Record<string, (value: string) => boolean | string>
   label?: string
   required?: boolean
   showIcon?: boolean
@@ -35,6 +36,7 @@ interface IEmailFormControlProps extends FormControlProps {
 
 export const EmailFormControl = ({
   validate,
+  validators,
   label,
   fieldName,
   required,
@@ -86,6 +88,7 @@ export const EmailFormControl = ({
                 validate: {
                   matchesEmailRegex: (str) =>
                     !validate || (!required && !str) || EMAIL_REGEX.test(str) || t("ui.invalidEmail"),
+                  ...validators,
                 },
               }))}
             bg="greys.white"

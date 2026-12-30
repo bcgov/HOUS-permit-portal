@@ -369,7 +369,11 @@ export const ProfileScreen = observer(({}: IProfileScreenProps) => {
                   {isEditingEmail ? (
                     <>
                       <Divider my={4} />
-                      <ConfirmationEmailField label={t("user.newEmail")} isSubmitting={isSubmitting} />
+                      <ConfirmationEmailField
+                        label={t("user.newEmail")}
+                        isSubmitting={isSubmitting}
+                        verifiedEmail={currentUser.email}
+                      />
                     </>
                   ) : (
                     <Button
@@ -467,14 +471,29 @@ function Section({ children }) {
 interface IConfirmationEmailFieldProps {
   label: string
   isSubmitting: boolean
+  verifiedEmail?: string
 }
 
-const ConfirmationEmailField: React.FC<IConfirmationEmailFieldProps> = ({ label, isSubmitting }) => {
+const ConfirmationEmailField: React.FC<IConfirmationEmailFieldProps> = ({ label, isSubmitting, verifiedEmail }) => {
   const { t } = useTranslation()
+  const verified = verifiedEmail?.trim().toLowerCase()
 
   return (
     <Flex direction="column" gap={4} align="flex-start">
-      <EmailFormControl fieldName="email" label={label} showIcon required />
+      <EmailFormControl
+        fieldName="email"
+        label={label}
+        showIcon
+        required
+        validators={
+          verified
+            ? {
+                differsFromVerifiedEmail: (value) =>
+                  (value ?? "").trim().toLowerCase() !== verified || t("user.sameAsVerifiedNotificationEmail"),
+              }
+            : undefined
+        }
+      />
       <Button variant="secondary" type="submit" isLoading={isSubmitting} loadingText={t("ui.loading")}>
         {t("user.sendConfirmationEmail")}
       </Button>
