@@ -1,0 +1,23 @@
+{
+  "Rules": [
+    {
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 7 },
+      "Expiration": { "Days": 730 },
+      "ID": "f8d4ea5b-bfd4-4686-afef-0ccdda2390b8",
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 730 },
+      "Status": "Enabled"
+    },
+    {
+      "ID": "pgbackrest-backup-info-180d",
+      "Filter": { "Prefix": "habackup_new/backup/db/backup.info" },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 180 },
+      "Status": "Enabled"
+    },
+    {
+      "ID": "pgbackrest-archive-info-180d",
+      "Filter": { "Prefix": "habackup_new/archive/db/archive.info" },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 180 },
+      "Status": "Enabled"
+    }
+  ]
+}

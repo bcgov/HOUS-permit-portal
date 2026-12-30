@@ -1,0 +1,11 @@
+{
+  "Rules": [
+    {
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 7 },
+      "Expiration": { "Days": 30 },
+      "ID": "116afeb3-358c-4fbe-ac9b-846ce98cea77",
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 30 },
+      "Status": "Enabled"
+    }
+  ]
+}
