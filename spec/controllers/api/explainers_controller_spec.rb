@@ -56,7 +56,7 @@ RSpec.describe Api::ExplainersController, type: :controller do
       expect(document["download_url"]).to eq("https://example.com/download.pdf")
     end
 
-    it "includes related permits that have a published explainer" do
+    it "includes related permits even when their explainer is unpublished" do
       related = create(:requirement_template, nickname: "Plumbing permit")
       create(
         :template_version,
@@ -77,12 +77,12 @@ RSpec.describe Api::ExplainersController, type: :controller do
 
       get :show, params: { requirement_template_id: template.id }, format: :json
 
-      expect(json_response.dig("meta", "related_permits").pluck("id")).to eq(
-        [related.id]
+      related_permits = json_response.dig("meta", "related_permits")
+      expect(related_permits.pluck("id")).to eq(
+        [related.id, unpublished_related.id]
       )
-      expect(
-        json_response.dig("meta", "related_permits").first["nickname"]
-      ).to eq("Plumbing permit")
+      expect(related_permits.pluck("explainer_published")).to eq([true, false])
+      expect(related_permits.first["nickname"]).to eq("Plumbing permit")
     end
 
     it "prevents non-super admins from reading the explainer" do

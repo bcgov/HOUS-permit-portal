@@ -14,6 +14,7 @@ export interface IExplainerPermit {
   id: string
   nickname: string | null
   description: string | null
+  explainerPublished?: boolean
 }
 
 export interface IExplainerLoadResult {

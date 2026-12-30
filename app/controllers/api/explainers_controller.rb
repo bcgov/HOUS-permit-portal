@@ -80,11 +80,7 @@ class Api::ExplainersController < Api::ApplicationController
     explainer = @requirement_template.explainer
     return RequirementTemplate.none unless explainer&.persisted?
 
-    explainer
-      .related_templates
-      .kept
-      .includes(:explainer)
-      .select { |template| template.explainer&.published? }
+    explainer.related_templates.kept.includes(:explainer)
   end
 
   def related_template_options
