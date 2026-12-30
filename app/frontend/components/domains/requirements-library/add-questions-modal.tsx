@@ -76,16 +76,7 @@ export const AddQuestionsModal = observer(function AddQuestionsModal({
 
           <DrawerBody p={6} display="flex" flexDir="column" minH={0} flex={1}>
             {isOpen && (
-              <Box
-                border="1px solid"
-                borderColor="border.light"
-                borderRadius="sm"
-                overflow="hidden"
-                flex={1}
-                minH={0}
-                display="flex"
-                flexDir="column"
-              >
+              <Box overflow="hidden" flex={1} minH={0} display="flex" flexDir="column">
                 <QuestionsTable
                   searchModel={pickerSearch}
                   onUse={onUse}
@@ -93,7 +84,6 @@ export const AddQuestionsModal = observer(function AddQuestionsModal({
                   flex={1}
                   minH={0}
                   p={0}
-                  spacing={0}
                   overflow="hidden"
                 />
               </Box>

@@ -10,7 +10,6 @@ import {
   MenuItem,
   MenuList,
   Spacer,
-  Stack,
   Text,
   useDisclosure,
 } from "@chakra-ui/react"
@@ -226,22 +225,23 @@ export const ReviewPermitApplicationScreen = observer(() => {
           px={6}
           py={3}
           bg="theme.blue"
-          justify="space-between"
           color="greys.white"
           flexWrap="wrap"
-          rowGap={3}
+          justify="space-between"
           align="flex-start"
+          columnGap={4}
+          rowGap={3}
         >
-          <HStack gap={4} flex={1} minW={0} align="flex-start">
+          <HStack gap={4} align="flex-start" flexShrink={0} minW="max-content">
             <PermitApplicationStatusTag status={currentPermitApplication.status} />
-            <Flex direction="column" w="full" minW={0}>
-              <Heading fontSize="xl" as="h3">
+            <Flex direction="column">
+              <Heading fontSize="xl" as="h3" whiteSpace="nowrap">
                 {currentPermitApplication.nickname}
               </Heading>
-              <Text noOfLines={1}>{tagsOrNickname}</Text>
-              <HStack flexWrap="wrap" rowGap={1} columnGap={4} align="center">
-                <CopyableValue value={number} label={t("permitApplication.fields.number")} />
-                <HStack mt={2} sx={{ svg: { fill: "theme.yellow" } }}>
+              <Text whiteSpace="nowrap">{tagsOrNickname}</Text>
+              <HStack columnGap={4} rowGap={1} align="center">
+                <CopyableValue whiteSpace="nowrap" value={number} label={t("permitApplication.fields.number")} />
+                <HStack flexShrink={0} sx={{ svg: { fill: "theme.yellow" } }}>
                   <Text whiteSpace="nowrap" flexShrink={0}>
                     {t("permitApplication.referenceNumber")}:
                   </Text>
@@ -271,8 +271,8 @@ export const ReviewPermitApplicationScreen = observer(() => {
               </HStack>
             </Flex>
           </HStack>
-          <Flex direction="column" align="flex-end" justify="space-between">
-            <Stack direction={{ base: "column", lg: "row" }} align={{ base: "flex-end", lg: "center" }}>
+          <Flex direction="column" align="flex-end" flex="1 1 18rem" minW="12rem" maxW="100%" ml="auto">
+            <Flex wrap="wrap" justify="flex-end" align="center" gap={2} w="full">
               <BrowserSearchPrompt />
               <Button variant="ghost" leftIcon={<Info size={20} />} color="white" onClick={onContactsOpen}>
                 {t("permitApplication.show.contactsSummary")}
@@ -289,7 +289,7 @@ export const ReviewPermitApplicationScreen = observer(() => {
               <Button rightIcon={<CaretRight />} onClick={() => navigate(-1)}>
                 {t("ui.back")}
               </Button>
-            </Stack>
+            </Flex>
             {currentPermitApplication.isSubmitted && currentPermitApplication.jurisdiction.externalApiEnabled && (
               <Menu>
                 <MenuButton as={Button} variant="tertiaryInverse" rightIcon={<CaretDown />}>
@@ -359,7 +359,6 @@ export const ReviewPermitApplicationScreen = observer(() => {
                   bg="white"
                   color="text.primary"
                   borderColor="white"
-                  fontWeight="bold"
                   flexShrink={0}
                   ml={4}
                   _hover={{ bg: "white", color: "text.primary" }}
